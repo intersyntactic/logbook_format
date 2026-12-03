@@ -12,8 +12,9 @@ speaks, without the code that writes it:
   sender may write. `Kind.read` also takes `started`, which only the
   service writes.
 
-It re-exports [is_content_id](https://pub.dev/packages/is_content_id)
-(`ObjectId`, `FileSetId`).
+`FileSetId` and `ObjectId` come from
+[is_content_id](https://pub.dev/packages/is_content_id); a program that
+names them depends on it and imports it.
 
 ## Who depends on it
 

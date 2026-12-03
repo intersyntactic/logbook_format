@@ -7,7 +7,5 @@
 /// the logbook's directory itself.
 library;
 
-export 'package:is_content_id/is_content_id.dart';
-
 export 'src/entry.dart';
 export 'src/kind.dart';
