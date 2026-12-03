@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Breaking: no longer re-exports is_content_id. A program that names
+  `ObjectId`, `FileSetId` or `Sha256Name` depends on is_content_id and
+  imports it itself.
+
 ## 0.1.0
 
 - `LogbookEntry`, `EntryHash` and `Kind`, moved out of is_logbook 0.3.0
