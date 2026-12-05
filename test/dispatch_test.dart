@@ -17,9 +17,43 @@ void main() {
       Kind.outcomeOfProposedAction,
       Kind.driverReleaseExpected,
       Kind.dispatchThroughLogbookStarted,
+      Kind.driverPoolServing,
+      Kind.driverPoolStopped,
     ]) {
       expect(Kind.parse(k.name), k);
     }
+  });
+
+  group('DriverPoolHeadedBody', () {
+    test('is the pool line, then the rest', () {
+      final body = DriverPoolHeadedBody(pool, bytes('{"run":"r"}\n'));
+      final encoded = body.encode();
+      expect(utf8.decode(encoded), 'pool web-request\n{"run":"r"}\n');
+      final read = DriverPoolHeadedBody.parse(encoded)!;
+      expect(read.pool, pool);
+      expect(utf8.decode(read.rest), '{"run":"r"}\n');
+    });
+
+    test('keeps an empty rest', () {
+      final read = DriverPoolHeadedBody.parse(bytes('pool web-request\n'))!;
+      expect(read.pool, pool);
+      expect(read.rest, isEmpty);
+    });
+
+    test('refuses a body whose first line is not a whole pool line', () {
+      for (final bad in [
+        '',
+        'pool web-request',
+        'pool \n',
+        'pool web request\n',
+        'pool  web-request\n',
+        'Pool web-request\n',
+        '{"pool":"web-request"}\n',
+        'pool wéb\n',
+      ]) {
+        expect(DriverPoolHeadedBody.parse(bytes(bad)), isNull, reason: bad);
+      }
+    });
   });
 
   group('AttachedBody', () {

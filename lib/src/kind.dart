@@ -42,6 +42,16 @@ final class Kind {
     'dispatch-through-logbook-started',
   );
 
+  /// A run of a driver pool's unit started serving; its body is a
+  /// `DriverPoolHeadedBody`. Only a user the sender table's `driver:` line
+  /// gives that pool may write one.
+  static final driverPoolServing = Kind._('driver-pool-serving');
+
+  /// A run of a driver pool's unit stopped; its body is a
+  /// `DriverPoolHeadedBody`, written by the same users as
+  /// [driverPoolServing].
+  static final driverPoolStopped = Kind._('driver-pool-stopped');
+
   static final _name = RegExp(r'^[A-Za-z0-9._-]+$');
 
   /// [s] as a kind a sender may write; null unless it is one. Never

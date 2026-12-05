@@ -116,6 +116,33 @@ final class DecisionBody {
   ).encode();
 }
 
+/// The body of a [Kind.driverPoolServing] or [Kind.driverPoolStopped]
+/// entry: `pool <name>`, the pool the entry speaks for, then the airlock
+/// API's lines, which the logbook never reads. For a suit's pool it is the
+/// pool derived from the suit, so the logbook checks the sender against the
+/// sender table without knowing suits.
+final class DriverPoolHeadedBody {
+  const DriverPoolHeadedBody(this.pool, this.rest);
+
+  final DriverPoolName pool;
+  final Uint8List rest;
+
+  static const _pool = 'pool ';
+
+  /// [body] read back; null unless its first line is a whole `pool <name>`.
+  static DriverPoolHeadedBody? parse(Uint8List body) {
+    final (poolLine, rest) = _line(body);
+    if (poolLine == null || !poolLine.startsWith(_pool)) return null;
+    return switch (DriverPoolName.parse(poolLine.substring(_pool.length))) {
+      final pool? => DriverPoolHeadedBody(pool, rest),
+      null => null,
+    };
+  }
+
+  Uint8List encode() =>
+      Uint8List.fromList([...ascii.encode('$_pool$pool\n'), ...rest]);
+}
+
 /// The first line of [bytes] without its newline, and what follows it; a
 /// null line when [bytes] has no newline or the line is not ASCII.
 (String?, Uint8List) _line(Uint8List bytes) {

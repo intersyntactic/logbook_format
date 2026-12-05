@@ -79,6 +79,12 @@ void main() {
     'refused decision-not-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.decisionNotRoot,
     ),
+    'refused pool-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.poolBody,
+    ),
+    'refused not-pool-member': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notPoolMember,
+    ),
   };
 
   group('WriteAnswer', () {
@@ -231,7 +237,8 @@ void main() {
         RefusalWithoutDetail.expired ||
         RefusalWithoutDetail.notYet ||
         RefusalWithoutDetail.notTheSlot ||
-        RefusalWithoutDetail.wrongRelease => true,
+        RefusalWithoutDetail.wrongRelease ||
+        RefusalWithoutDetail.notPoolMember => true,
         RefusalWithoutDetail.tooLarge ||
         RefusalWithoutDetail.noHeader ||
         RefusalWithoutDetail.missionEndedBody ||
@@ -243,7 +250,8 @@ void main() {
         RefusalWithoutDetail.usersAssignedBody ||
         RefusalWithoutDetail.decisionBody ||
         RefusalWithoutDetail.outcomeNotRoot ||
-        RefusalWithoutDetail.decisionNotRoot => false,
+        RefusalWithoutDetail.decisionNotRoot ||
+        RefusalWithoutDetail.poolBody => false,
       };
       expect(isTake(RefusalWithoutDetail.expired), isTrue);
     });
