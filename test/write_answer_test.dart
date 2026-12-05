@@ -76,6 +76,9 @@ void main() {
     'refused outcome-not-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.outcomeNotRoot,
     ),
+    'refused decision-not-root': const RefusedWithoutDetail(
+      RefusalWithoutDetail.decisionNotRoot,
+    ),
   };
 
   group('WriteAnswer', () {

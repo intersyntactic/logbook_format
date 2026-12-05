@@ -200,7 +200,11 @@ enum RefusalWithoutDetail {
 
   /// An `outcome-of-proposed-action` sent as a chain's root after the
   /// airlock's dispatch marker.
-  outcomeNotRoot('outcome-not-root');
+  outcomeNotRoot('outcome-not-root'),
+
+  /// An `airlock-decision-on-action` after the airlock's dispatch marker
+  /// that names a previous entry on a chain that is not a decision's.
+  decisionNotRoot('decision-not-root');
 
   const RefusalWithoutDetail(this.wire);
 
