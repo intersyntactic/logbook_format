@@ -1,6 +1,7 @@
 /// The format an is_logbook keeps and speaks, without the code that writes
 /// it: [LogbookEntry] and [EntryHash], the record the `entries` file is made
-/// of, and [Kind], the first line of every entry's bytes.
+/// of, [Kind], the first line of every entry's bytes, and [WriteAnswer], the
+/// line the write socket answers a request with.
 ///
 /// A program that reads or writes a logbook through its service needs these
 /// and nothing else, so depending on this package gives it no way to open
@@ -11,3 +12,4 @@ export 'src/attached_body.dart';
 export 'src/dispatch.dart';
 export 'src/entry.dart';
 export 'src/kind.dart';
+export 'src/write_answer.dart';
