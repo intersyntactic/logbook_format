@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:is_content_id/is_content_id.dart';
+import 'package:is_driver_release_check/is_driver_release_check.dart';
 import 'package:is_unix_socket_user_check/is_unix_socket_user_check.dart';
 
 import 'attached_body.dart';
@@ -195,6 +196,45 @@ final class TakeBody {
 
   Uint8List encode() =>
       ascii.encode('$_user${user.number}\n$_nonce${nonce.hex}\n');
+}
+
+/// The body of a [Kind.driverReleaseExpected] entry: `pool <name>` and
+/// `release <sha>-<digest>`, infra's release id, and nothing else.
+final class DriverReleaseExpectedBody {
+  const DriverReleaseExpectedBody(this.pool, this.release);
+
+  final DriverPoolName pool;
+
+  /// The release the pool's drivers must run; its unit is never written.
+  final DriverRelease release;
+
+  static const _pool = 'pool ';
+  static const _release = 'release ';
+
+  /// [body] read back; null unless it is exactly the two lines.
+  static DriverReleaseExpectedBody? parse(Uint8List body) {
+    final (poolLine, afterPool) = _line(body);
+    final (releaseLine, afterRelease) = _line(afterPool);
+    if (poolLine == null ||
+        releaseLine == null ||
+        afterRelease.isNotEmpty ||
+        !poolLine.startsWith(_pool) ||
+        !releaseLine.startsWith(_release)) {
+      return null;
+    }
+    return switch ((
+      DriverPoolName.parse(poolLine.substring(_pool.length)),
+      DriverRelease.parseExpected(releaseLine.substring(_release.length)),
+    )) {
+      (final pool?, final release?) => DriverReleaseExpectedBody(pool, release),
+      _ => null,
+    };
+  }
+
+  /// Writes the release as `sha-digest` itself, since
+  /// [DriverRelease.toString] puts a unit in front when it has one.
+  Uint8List encode() =>
+      ascii.encode('$_pool$pool\n$_release${release.sha}-${release.digest}\n');
 }
 
 /// The first line of [bytes] without its newline, and what follows it; a

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:is_content_id/is_content_id.dart';
+import 'package:is_driver_release_check/is_driver_release_check.dart';
 import 'package:is_logbook_format/is_logbook_format.dart';
 import 'package:is_unix_socket_user_check/is_unix_socket_user_check.dart';
 import 'package:test/test.dart';
@@ -116,6 +117,43 @@ void main() {
     test('refuses hex of the wrong length or case', () {
       for (final bad in ['', 'ab', 'A' * 32, 'g' * 32, '0' * 34]) {
         expect(TakeNonce.parse(bad), isNull, reason: bad);
+      }
+    });
+  });
+
+  group('DriverReleaseExpectedBody', () {
+    final id = '${'a' * 40}-${'b' * 12}';
+    final release = DriverRelease.parseExpected(id)!;
+
+    test('is exactly the pool and release lines, read back', () {
+      final body = DriverReleaseExpectedBody(pool, release).encode();
+      expect(utf8.decode(body), 'pool web-request\nrelease $id\n');
+      final read = DriverReleaseExpectedBody.parse(body)!;
+      expect(read.pool, pool);
+      expect(read.release.matches(release), isTrue);
+    });
+
+    test('never writes a unit, even for a release read from a cgroup', () {
+      final observed = DriverRelease.parse(
+        '0::/system.slice/system-release_${'a' * 40}_${'b' * 12}.slice/'
+        'intersyntactic-web-request-driver.service',
+      )!;
+      final body = DriverReleaseExpectedBody(pool, observed).encode();
+      expect(utf8.decode(body), 'pool web-request\nrelease $id\n');
+    });
+
+    test('refuses extra lines, a bad release and a bad pool', () {
+      for (final bad in [
+        'pool web-request\nrelease $id\nmore\n',
+        'pool web-request\nrelease ${'a' * 40}\n',
+        'pool a b\nrelease $id\n',
+        'release $id\npool web-request\n',
+      ]) {
+        expect(
+          DriverReleaseExpectedBody.parse(bytes(bad)),
+          isNull,
+          reason: bad,
+        );
       }
     });
   });

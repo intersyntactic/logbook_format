@@ -15,7 +15,8 @@ speaks, without the code that writes it:
 - The bodies the logbook reads as it rules on dispatch: `AttachedBody`
   (an attaching entry's parent line), `DecisionBody` (a decision's
   `pool` and `valid-until` lines, which only an `Allow` writes) and
-  `TakeBody` (`user <uid>` and `nonce <hex>`).
+  `TakeBody` (`user <uid>` and `nonce <hex>`) and
+  `DriverReleaseExpectedBody` (`pool <name>` and `release <sha>-<digest>`).
 
 `FileSetId` and `ObjectId` come from
 [is_content_id](https://pub.dev/packages/is_content_id); a program that
