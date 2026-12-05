@@ -1,9 +1,9 @@
 name: is_logbook_format
 description: >-
   The format an is_logbook keeps and speaks: the 96-byte entry, the hash
-  that chains entries, and the kind an entry's bytes start with. No writer,
-  no service, no sockets.
-version: 0.2.0
+  that chains entries, the kind an entry's bytes start with, and the line
+  the write socket answers with. No writer, no service, no socket code.
+version: 0.2.2
 repository: https://github.com/intersyntactic/logbook_format
 
 environment:

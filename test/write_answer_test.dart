@@ -1,0 +1,221 @@
+import 'package:is_content_id/is_content_id.dart';
+import 'package:is_logbook_format/is_logbook_format.dart';
+import 'package:test/test.dart';
+
+void main() {
+  final a = 'a' * 64;
+  final b = 'b' * 64;
+  final idA = ObjectId.parse(a)!;
+  final idB = ObjectId.parse(b)!;
+  final turn = Kind.parse('turn')!;
+
+  // Every line the service writes, as it writes it, and what it reads as.
+  final table = <String, WriteAnswer>{
+    'ok $a': EntryAdded(idA),
+    'failed No space left on device': WriteFailure('No space left on device'),
+    'failed ': WriteFailure(''),
+    'refused too-large': const RefusedWithoutDetail(
+      RefusalWithoutDetail.tooLarge,
+    ),
+    'refused no-header': const RefusedWithoutDetail(
+      RefusalWithoutDetail.noHeader,
+    ),
+    'refused kind turn for user unknown: peer credentials are only read on '
+        'Linux and macOS': RefusedKindForUnreadUser(
+      turn,
+      'peer credentials are only read on Linux and macOS',
+    ),
+    'refused kind turn for user 501': RefusedKindForUser.forUid(turn, 501)!,
+    'refused kind started for user 0': RefusedKindForUser.forUid(
+      Kind.started,
+      0,
+    )!,
+    'refused duplicate $a': RefusedDuplicate(idA),
+    'refused unknown $b': RefusedUnknown(idB),
+    'refused not-tip $a': RefusedNotTip(idA),
+    'refused hole $b': RefusedHole(idB),
+    'refused mission-ended-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.missionEndedBody,
+    ),
+    'refused trajectory-closed-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.trajectoryClosedBody,
+    ),
+    'refused users-assigned-not-root': const RefusedWithoutDetail(
+      RefusalWithoutDetail.usersAssignedNotRoot,
+    ),
+    'refused no-parent': const RefusedWithoutDetail(
+      RefusalWithoutDetail.noParent,
+    ),
+    'refused parent-unowned': const RefusedWithoutDetail(
+      RefusalWithoutDetail.parentUnowned,
+    ),
+    'refused not-owner': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notOwner,
+    ),
+    'refused users-assigned-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.usersAssignedBody,
+    ),
+    'refused mission-ended $a': RefusedMissionEnded(idA),
+    'refused trajectory-closed $b': RefusedTrajectoryClosed(idB),
+    'refused users-assigned-again $a': RefusedUsersAssignedAgain(idA),
+    'refused no-user loop_1': RefusedNoUser.named('loop_1')!,
+    'refused not-one-user suit.2': RefusedNotOneUser.named('suit.2')!,
+    'refused in-use suit-3': RefusedInUse.named('suit-3')!,
+    'refused expired': const RefusedWithoutDetail(RefusalWithoutDetail.expired),
+    'refused not-yet': const RefusedWithoutDetail(RefusalWithoutDetail.notYet),
+    'refused not-the-slot': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notTheSlot,
+    ),
+    'refused wrong-release': const RefusedWithoutDetail(
+      RefusalWithoutDetail.wrongRelease,
+    ),
+    'refused decided-again $b': RefusedDecidedAgain(idB),
+    'refused decision-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.decisionBody,
+    ),
+    'refused outcome-not-root': const RefusedWithoutDetail(
+      RefusalWithoutDetail.outcomeNotRoot,
+    ),
+  };
+
+  group('WriteAnswer', () {
+    test('writes each answer as the line the service writes', () {
+      for (final MapEntry(key: line, value: answer) in table.entries) {
+        expect(answer.toLine(), line);
+      }
+    });
+
+    test('reads each line back as its answer', () {
+      for (final MapEntry(key: line, value: answer) in table.entries) {
+        final read = WriteAnswer.parse(line);
+        expect(read, answer, reason: line);
+        expect(read.runtimeType, answer.runtimeType, reason: line);
+      }
+    });
+
+    test('the table has every reason without detail', () {
+      final inTable = {
+        for (final answer in table.values)
+          if (answer case RefusedWithoutDetail(:final reason)) reason,
+      };
+      expect(inTable, RefusalWithoutDetail.values.toSet());
+    });
+
+    test('reads the fields each answer carries', () {
+      expect(
+        WriteAnswer.parse('refused not-tip $a'),
+        isA<RefusedNotTip>().having((r) => r.tip, 'tip', idA),
+      );
+      expect(
+        WriteAnswer.parse('refused kind turn for user 4294967295'),
+        isA<RefusedKindForUser>()
+            .having((r) => r.kind, 'kind', turn)
+            .having((r) => r.uid, 'uid', 0xFFFFFFFF),
+      );
+      expect(
+        WriteAnswer.parse('refused kind turn for user unknown: no: x'),
+        isA<RefusedKindForUnreadUser>().having(
+          (r) => r.whyUnread,
+          'whyUnread',
+          'no: x',
+        ),
+      );
+      expect(
+        WriteAnswer.parse('failed a  b '),
+        isA<WriteFailure>().having((f) => f.why, 'why', 'a  b '),
+      );
+    });
+
+    test('free text is put on one line when the answer is built', () {
+      final failed = WriteFailure('disk\r\nfull\n');
+      expect(failed.toLine(), 'failed disk  full ');
+      expect(WriteAnswer.parse(failed.toLine()), failed);
+      final unread = RefusedKindForUnreadUser(turn, 'a\nb');
+      expect(unread.toLine(), 'refused kind turn for user unknown: a b');
+      expect(WriteAnswer.parse(unread.toLine()), unread);
+    });
+
+    test('equal answers are equal, different ones are not', () {
+      expect(RefusedDuplicate(idA), RefusedDuplicate(idA));
+      expect(RefusedDuplicate(idA).hashCode, RefusedDuplicate(idA).hashCode);
+      expect(RefusedDuplicate(idA), isNot(RefusedDuplicate(idB)));
+      expect(RefusedDuplicate(idA), isNot(RefusedUnknown(idA)));
+    });
+
+    test('refuses a line the service never writes', () {
+      for (final bad in [
+        '',
+        'ok',
+        'ok ',
+        'ok ${a.toUpperCase()}',
+        'ok ${a}0',
+        'ok $a ',
+        'ok $a\n',
+        'failed',
+        'failed a\nb',
+        'refused',
+        'refused ',
+        'refused something-new',
+        'refused too-large ',
+        'refused expired $a',
+        'refused duplicate',
+        'refused duplicate ',
+        'refused duplicate xyz',
+        'refused not-tip $a $a',
+        'refused decided-again',
+        'refused no-user',
+        'refused no-user ',
+        'refused no-user two words',
+        'refused in-use \t',
+        'refused kind',
+        'refused kind turn',
+        'refused kind turn for',
+        'refused kind turn for user',
+        'refused kind turn for user ',
+        'refused kind tu/rn for user 501',
+        'refused kind - for user 501',
+        'refused kind turn for user 0501',
+        'refused kind turn for user -1',
+        'refused kind turn for user 4294967296',
+        'refused kind turn for user alice',
+        'refused kind turn  for user 501',
+        'Refused too-large',
+        'OK $a',
+      ]) {
+        expect(WriteAnswer.parse(bad), isNull, reason: bad);
+      }
+    });
+
+    test('a refusal that carries a value refuses one it cannot hold', () {
+      expect(RefusedKindForUser.forUid(turn, -1), isNull);
+      expect(RefusedKindForUser.forUid(turn, 0x100000000), isNull);
+      for (final bad in ['', 'a b', 'a\nb', ' ']) {
+        expect(RefusedNoUser.named(bad), isNull, reason: bad);
+        expect(RefusedNotOneUser.named(bad), isNull, reason: bad);
+        expect(RefusedInUse.named(bad), isNull, reason: bad);
+      }
+    });
+
+    test('a switch over an answer names every case', () {
+      String describe(WriteAnswer answer) => switch (answer) {
+        EntryAdded() => 'added',
+        WriteFailure() => 'failed',
+        RefusedWithoutDetail() ||
+        RefusedKindForUnreadUser() ||
+        RefusedKindForUser() ||
+        RefusedDuplicate() ||
+        RefusedUnknown() ||
+        RefusedNotTip() ||
+        RefusedHole() ||
+        RefusedMissionEnded() ||
+        RefusedTrajectoryClosed() ||
+        RefusedUsersAssignedAgain() ||
+        RefusedDecidedAgain() ||
+        RefusedNoUser() ||
+        RefusedNotOneUser() ||
+        RefusedInUse() => 'refused',
+      };
+      expect(describe(EntryAdded(idA)), 'added');
+    });
+  });
+}
