@@ -12,6 +12,11 @@ speaks, without the code that writes it:
   sender may write. `Kind.read` also takes `started`, which only the
   service writes.
 
+- The bodies the logbook reads as it rules on dispatch: `AttachedBody`
+  (an attaching entry's parent line), `DecisionBody` (a decision's
+  `pool` and `valid-until` lines, which only an `Allow` writes) and
+  `TakeBody` (`user <uid>` and `nonce <hex>`).
+
 `FileSetId` and `ObjectId` come from
 [is_content_id](https://pub.dev/packages/is_content_id); a program that
 names them depends on it and imports it.

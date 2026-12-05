@@ -21,6 +21,27 @@ final class Kind {
   /// The kind that closes every chain of one trajectory.
   static final trajectoryClosed = Kind._('trajectory-closed');
 
+  /// The airlock's decision on one proposed action, attached to the
+  /// proposal; its body is a `DecisionBody`.
+  static final airlockDecisionOnAction = Kind._('airlock-decision-on-action');
+
+  /// A driver claiming an `Allow` decision, extending its chain; its body
+  /// is a `TakeBody`.
+  static final take = Kind._('take');
+
+  /// What happened to a proposed action, extending its decision's chain.
+  /// Only the chain's owner may write one.
+  static final outcomeOfProposedAction = Kind._('outcome-of-proposed-action');
+
+  /// The release a driver pool is expected to run.
+  static final driverReleaseExpected = Kind._('driver-release-expected');
+
+  /// The airlock's marker after which decisions are dispatched through the
+  /// logbook; chains begun before it keep the rules they began under.
+  static final dispatchThroughLogbookStarted = Kind._(
+    'dispatch-through-logbook-started',
+  );
+
   static final _name = RegExp(r'^[A-Za-z0-9._-]+$');
 
   /// [s] as a kind a sender may write; null unless it is one. Never
