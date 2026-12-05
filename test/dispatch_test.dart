@@ -47,6 +47,17 @@ void main() {
   group('DecisionBody', () {
     final until = DateTime.utc(2026, 12, 5, 2, 30, 0, 123);
 
+    // A new head breaks every switch that names each head, so it ships as
+    // a minor release (0.2.x -> 0.3.0), never a patch. This test fails to
+    // compile until the head is added here.
+    test('a switch over a head names every head', () {
+      bool allows(DecisionHead head) => switch (head) {
+        AllowHead() => true,
+        DenyHead() => false,
+      };
+      expect(allows(DenyHead.deny), isFalse);
+    });
+
     test('an Allow is parent, pool, valid-until, then the rest', () {
       final body = DecisionBody(
         proposal,
