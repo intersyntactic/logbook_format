@@ -8,6 +8,8 @@
 /// the logbook's directory itself.
 library;
 
+export 'src/attached_body.dart';
+export 'src/dispatch.dart';
 export 'src/entry.dart';
 export 'src/kind.dart';
 export 'src/write_answer.dart';

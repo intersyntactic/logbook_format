@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3
+
+- Kinds the logbook rules on when the airlock dispatches through it:
+  `Kind.airlockDecisionOnAction`, `take`, `outcomeOfProposedAction`,
+  `driverReleaseExpected` and `dispatchThroughLogbookStarted`.
+- `AttachedBody`: an attaching entry's parent line and the rest.
+- `DecisionBody`: a decision's parent, its `DecisionHead` (`AllowHead`
+  with a `DriverPoolName` and `validUntil` in UTC milliseconds, or
+  `DenyHead`, which writes no lines), and the airlock's lines after it.
+
 ## 0.2.2
 
 - `WriteAnswer`: the one line the logbook's write socket answers with, so
