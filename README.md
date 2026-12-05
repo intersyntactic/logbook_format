@@ -31,3 +31,11 @@ no way to open the logbook's directory and append past the service.
 
 Its code is in is_logbook's code hash: it decides the bytes every entry is
 written as.
+
+## Versions
+
+`WriteAnswer`, `RefusalWithoutDetail` and `DecisionHead` are closed sets
+that dependents switch over case by case. A new case breaks those
+switches, so it is a minor release (0.2.x to 0.3.0), never a patch. The
+tests switch over each set the same way, so a new case fails to compile
+until it is added there, next to this rule.

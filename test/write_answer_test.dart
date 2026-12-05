@@ -199,6 +199,10 @@ void main() {
       }
     });
 
+    // A new case breaks every switch that names each case, as
+    // is_logbook_client's does, so it ships as a minor release
+    // (0.2.x -> 0.3.0), never a patch. This test fails to compile until
+    // the case is added here.
     test('a switch over an answer names every case', () {
       String describe(WriteAnswer answer) => switch (answer) {
         EntryAdded() => 'added',
@@ -219,6 +223,29 @@ void main() {
         RefusedInUse() => 'refused',
       };
       expect(describe(EntryAdded(idA)), 'added');
+    });
+
+    // As above: a new reason is a minor release, and fails to compile here.
+    test('a switch over a reason without detail names every reason', () {
+      bool isTake(RefusalWithoutDetail reason) => switch (reason) {
+        RefusalWithoutDetail.expired ||
+        RefusalWithoutDetail.notYet ||
+        RefusalWithoutDetail.notTheSlot ||
+        RefusalWithoutDetail.wrongRelease => true,
+        RefusalWithoutDetail.tooLarge ||
+        RefusalWithoutDetail.noHeader ||
+        RefusalWithoutDetail.missionEndedBody ||
+        RefusalWithoutDetail.trajectoryClosedBody ||
+        RefusalWithoutDetail.usersAssignedNotRoot ||
+        RefusalWithoutDetail.noParent ||
+        RefusalWithoutDetail.parentUnowned ||
+        RefusalWithoutDetail.notOwner ||
+        RefusalWithoutDetail.usersAssignedBody ||
+        RefusalWithoutDetail.decisionBody ||
+        RefusalWithoutDetail.outcomeNotRoot ||
+        RefusalWithoutDetail.decisionNotRoot => false,
+      };
+      expect(isTake(RefusalWithoutDetail.expired), isTrue);
     });
   });
 }
