@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Breaking: `RefusalWithoutDetail` gains `poolBody` (`refused pool-body`)
+  and `notPoolMember` (`refused not-pool-member`), so a switch that names
+  every reason needs both.
+- `Kind.driverPoolServing` and `Kind.driverPoolStopped`, and
+  `DriverPoolHeadedBody`: their body's `pool <name>` line, which the
+  logbook checks against the sender table's `driver:` line, then the
+  airlock API's lines.
+
 ## 0.2.3
 
 - Kinds the logbook rules on when the airlock dispatches through it:

@@ -204,7 +204,15 @@ enum RefusalWithoutDetail {
 
   /// An `airlock-decision-on-action` after the airlock's dispatch marker
   /// that names a previous entry on a chain that is not a decision's.
-  decisionNotRoot('decision-not-root');
+  decisionNotRoot('decision-not-root'),
+
+  /// A `driver-pool-serving` or `driver-pool-stopped` whose body has no
+  /// whole `pool <name>` first line.
+  poolBody('pool-body'),
+
+  /// The sender is not on the sender table's `driver:` line for the pool
+  /// the entry names: a pool entry, or a take of a decision for that pool.
+  notPoolMember('not-pool-member');
 
   const RefusalWithoutDetail(this.wire);
 
