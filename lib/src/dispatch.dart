@@ -1,10 +1,7 @@
 import 'dart:convert';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:is_content_id/is_content_id.dart';
-import 'package:is_driver_release_check/is_driver_release_check.dart';
-import 'package:is_unix_socket_user_check/is_unix_socket_user_check.dart';
 
 import 'attached_body.dart';
 
@@ -117,124 +114,6 @@ final class DecisionBody {
       ...rest,
     ]),
   ).encode();
-}
-
-/// Sixteen random bytes a driver's process mints once at start and names
-/// in each take, so the logbook tells one process's takes from another's.
-final class TakeNonce {
-  TakeNonce._(this.bytes);
-
-  static const length = 16;
-
-  final Uint8List bytes;
-
-  /// A fresh nonce from [random].
-  factory TakeNonce.generate([Random? random]) {
-    final r = random ?? Random.secure();
-    return TakeNonce._(
-      Uint8List.fromList(List.generate(length, (_) => r.nextInt(256))),
-    );
-  }
-
-  /// [s] as a nonce: [length] bytes in lowercase hex. Null otherwise.
-  static TakeNonce? parse(String s) {
-    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(s)) return null;
-    return TakeNonce._(
-      Uint8List.fromList([
-        for (var i = 0; i < s.length; i += 2)
-          int.parse(s.substring(i, i + 2), radix: 16),
-      ]),
-    );
-  }
-
-  String get hex =>
-      bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-
-  @override
-  bool operator ==(Object other) => other is TakeNonce && other.hex == hex;
-
-  @override
-  int get hashCode => hex.hashCode;
-
-  @override
-  String toString() => hex;
-}
-
-/// The body of a [Kind.take] entry: `user <uid>` and `nonce <hex>`, and
-/// nothing else.
-final class TakeBody {
-  const TakeBody(this.user, this.nonce);
-
-  /// The uid of the user taking, which the logbook checks against the
-  /// writer's own.
-  final UserId user;
-  final TakeNonce nonce;
-
-  static const _user = 'user ';
-  static const _nonce = 'nonce ';
-
-  /// [body] read back; null unless it is exactly the two lines.
-  static TakeBody? parse(Uint8List body) {
-    final (userLine, afterUser) = _line(body);
-    final (nonceLine, afterNonce) = _line(afterUser);
-    if (userLine == null ||
-        nonceLine == null ||
-        afterNonce.isNotEmpty ||
-        !userLine.startsWith(_user) ||
-        !nonceLine.startsWith(_nonce)) {
-      return null;
-    }
-    final uid = _natural(userLine.substring(_user.length));
-    return switch ((
-      uid == null ? null : UserId.parse(uid),
-      TakeNonce.parse(nonceLine.substring(_nonce.length)),
-    )) {
-      (final user?, final nonce?) => TakeBody(user, nonce),
-      _ => null,
-    };
-  }
-
-  Uint8List encode() =>
-      ascii.encode('$_user${user.number}\n$_nonce${nonce.hex}\n');
-}
-
-/// The body of a [Kind.driverReleaseExpected] entry: `pool <name>` and
-/// `release <sha>-<digest>`, infra's release id, and nothing else.
-final class DriverReleaseExpectedBody {
-  const DriverReleaseExpectedBody(this.pool, this.release);
-
-  final DriverPoolName pool;
-
-  /// The release the pool's drivers must run; its unit is never written.
-  final DriverRelease release;
-
-  static const _pool = 'pool ';
-  static const _release = 'release ';
-
-  /// [body] read back; null unless it is exactly the two lines.
-  static DriverReleaseExpectedBody? parse(Uint8List body) {
-    final (poolLine, afterPool) = _line(body);
-    final (releaseLine, afterRelease) = _line(afterPool);
-    if (poolLine == null ||
-        releaseLine == null ||
-        afterRelease.isNotEmpty ||
-        !poolLine.startsWith(_pool) ||
-        !releaseLine.startsWith(_release)) {
-      return null;
-    }
-    return switch ((
-      DriverPoolName.parse(poolLine.substring(_pool.length)),
-      DriverRelease.parseExpected(releaseLine.substring(_release.length)),
-    )) {
-      (final pool?, final release?) => DriverReleaseExpectedBody(pool, release),
-      _ => null,
-    };
-  }
-
-  /// Writes the release as `sha-digest` itself, since
-  /// [DriverRelease.toString] puts a unit in front when it has one.
-  Uint8List encode() =>
-      ascii.encode('$_pool$pool\n$_release${release.sha}-${release.digest}\n');
 }
 
 /// The first line of [bytes] without its newline, and what follows it; a

@@ -11,12 +11,10 @@ speaks, without the code that writes it:
 - `Kind`: the first line of an entry's bytes. `Kind.parse` takes a kind a
   sender may write. `Kind.read` also takes `started`, which only the
   service writes.
-
-- The bodies the logbook reads as it rules on dispatch: `AttachedBody`
-  (an attaching entry's parent line), `DecisionBody` (a decision's
-  `pool` and `valid-until` lines, which only an `Allow` writes) and
-  `TakeBody` (`user <uid>` and `nonce <hex>`) and
-  `DriverReleaseExpectedBody` (`pool <name>` and `release <sha>-<digest>`).
+- `AttachedBody`: an attaching entry's parent line and the rest.
+- `DecisionBody`: a decision's parent line, then `pool <name>` and
+  `valid-until <UTC ms>`, which only an `Allow` writes, then the
+  airlock's own lines.
 
 `FileSetId` and `ObjectId` come from
 [is_content_id](https://pub.dev/packages/is_content_id); a program that

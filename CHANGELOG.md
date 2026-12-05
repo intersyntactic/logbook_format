@@ -9,11 +9,6 @@
 - `DecisionBody`: a decision's parent, its `DecisionHead` (`AllowHead`
   with a `DriverPoolName` and `validUntil` in UTC milliseconds, or
   `DenyHead`, which writes no lines), and the airlock's lines after it.
-- `TakeBody`: the taker's `UserId` and a `TakeNonce`.
-- `DriverReleaseExpectedBody`: a pool and the release its drivers must
-  run, as infra's `<sha>-<digest>` id.
-- Depends on is_unix_socket_user_check for `UserId` and
-  is_driver_release_check for `DriverRelease`.
 
 ## 0.2.0
 
