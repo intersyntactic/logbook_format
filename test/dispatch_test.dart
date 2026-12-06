@@ -16,7 +16,6 @@ void main() {
       Kind.take,
       Kind.outcomeOfProposedAction,
       Kind.driverReleaseExpected,
-      Kind.dispatchThroughLogbookStarted,
       Kind.driverPoolServing,
       Kind.driverPoolStopped,
     ]) {

@@ -85,6 +85,14 @@ void main() {
     'refused not-pool-member': const RefusedWithoutDetail(
       RefusalWithoutDetail.notPoolMember,
     ),
+    'refused kind-may-not-be-root': const RefusedWithoutDetail(
+      RefusalWithoutDetail.kindMayNotBeRoot,
+    ),
+    'refused kind-may-not-follow turn': RefusedKindMayNotFollow(turn),
+    'refused kind-may-not-follow started': RefusedKindMayNotFollow(
+      Kind.started,
+    ),
+    'refused once-kind-again $a': RefusedOnceKindAgain(idA),
   };
 
   group('WriteAnswer', () {
@@ -172,6 +180,14 @@ void main() {
         'refused duplicate xyz',
         'refused not-tip $a $a',
         'refused decided-again',
+        'refused once-kind-again',
+        'refused once-kind-again xyz',
+        'refused kind-may-not-follow',
+        'refused kind-may-not-follow ',
+        'refused kind-may-not-follow -',
+        'refused kind-may-not-follow tu/rn',
+        'refused kind-may-not-follow turn turn',
+        'refused kind-may-not-be-root turn',
         'refused no-user',
         'refused no-user ',
         'refused no-user two words',
@@ -224,6 +240,8 @@ void main() {
         RefusedTrajectoryClosed() ||
         RefusedUsersAssignedAgain() ||
         RefusedDecidedAgain() ||
+        RefusedKindMayNotFollow() ||
+        RefusedOnceKindAgain() ||
         RefusedNoUser() ||
         RefusedNotOneUser() ||
         RefusedInUse() => 'refused',
@@ -251,7 +269,8 @@ void main() {
         RefusalWithoutDetail.decisionBody ||
         RefusalWithoutDetail.outcomeNotRoot ||
         RefusalWithoutDetail.decisionNotRoot ||
-        RefusalWithoutDetail.poolBody => false,
+        RefusalWithoutDetail.poolBody ||
+        RefusalWithoutDetail.kindMayNotBeRoot => false,
       };
       expect(isTake(RefusalWithoutDetail.expired), isTrue);
     });

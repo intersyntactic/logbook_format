@@ -113,6 +113,11 @@ sealed class WriteRefusal extends WriteAnswer {
         RefusedUsersAssignedAgain.new,
       ),
       RefusedDecidedAgain._word => _withId(rest, RefusedDecidedAgain.new),
+      RefusedOnceKindAgain._word => _withId(rest, RefusedOnceKindAgain.new),
+      RefusedKindMayNotFollow._word => switch (Kind.read(rest)) {
+        final kind? => RefusedKindMayNotFollow(kind),
+        null => null,
+      },
       RefusedNoUser._word => RefusedNoUser.named(rest),
       RefusedNotOneUser._word => RefusedNotOneUser.named(rest),
       RefusedInUse._word => RefusedInUse.named(rest),
@@ -198,13 +203,16 @@ enum RefusalWithoutDetail {
   /// An `airlock-decision-on-action` whose body is not a `DecisionBody`.
   decisionBody('decision-body'),
 
-  /// An `outcome-of-proposed-action` sent as a chain's root after the
-  /// airlock's dispatch marker.
+  /// An `outcome-of-proposed-action` sent as a chain's root.
   outcomeNotRoot('outcome-not-root'),
 
-  /// An `airlock-decision-on-action` after the airlock's dispatch marker
-  /// that names a previous entry on a chain that is not a decision's.
+  /// An `airlock-decision-on-action` that names a previous entry on a
+  /// chain that is not a decision's.
   decisionNotRoot('decision-not-root'),
+
+  /// A root of a kind the sender table's `extends:` lines do not allow to
+  /// root a chain.
+  kindMayNotBeRoot('kind-may-not-be-root'),
 
   /// A `driver-pool-serving` or `driver-pool-stopped` whose body has no
   /// whole `pool <name>` first line.
@@ -369,6 +377,34 @@ final class RefusedDecidedAgain extends WriteRefusal {
 
   @override
   String get why => '$_word ${proposal.hex}';
+}
+
+/// `refused kind-may-not-follow <kind>`: the sender table's `extends:`
+/// lines do not let the entry's kind follow [previous], the kind of the
+/// entry it names as previous.
+final class RefusedKindMayNotFollow extends WriteRefusal {
+  const RefusedKindMayNotFollow(this.previous);
+
+  static const _word = 'kind-may-not-follow';
+
+  final Kind previous;
+
+  @override
+  String get why => '$_word $previous';
+}
+
+/// `refused once-kind-again <entry>`: the sender table's `once:` line
+/// allows one entry of this kind in the log, and [existing] is it, with
+/// other bytes.
+final class RefusedOnceKindAgain extends WriteRefusal {
+  const RefusedOnceKindAgain(this.existing);
+
+  static const _word = 'once-kind-again';
+
+  final ObjectId existing;
+
+  @override
+  String get why => '$_word ${existing.hex}';
 }
 
 /// `refused no-user <name>`: no user is called [name].
