@@ -33,18 +33,17 @@ final class Kind {
   /// Only the chain's owner may write one.
   static final outcomeOfProposedAction = Kind._('outcome-of-proposed-action');
 
-  /// The version a driver pool is expected to run.
+  /// The version a driver is expected to run.
   static final driverVersionExpected = Kind._('driver-version-expected');
 
-  /// A run of a driver pool's unit started serving; its body is a
-  /// `DriverPoolHeadedBody`. Only a user the sender table's `driver:` line
-  /// gives that pool may write one.
-  static final driverPoolServing = Kind._('driver-pool-serving');
+  /// A driver process, one run of a driver unit, started serving; its body
+  /// is a `DriverHeadedBody`. Only a user the sender table's `driver:` line
+  /// gives that driver may write one.
+  static final driverProcessServing = Kind._('driver-process-serving');
 
-  /// A run of a driver pool's unit stopped; its body is a
-  /// `DriverPoolHeadedBody`, written by the same users as
-  /// [driverPoolServing].
-  static final driverPoolStopped = Kind._('driver-pool-stopped');
+  /// A driver process stopped; its body is a `DriverHeadedBody`, written by
+  /// the same users as [driverProcessServing].
+  static final driverProcessStopped = Kind._('driver-process-stopped');
 
   static final _name = RegExp(r'^[A-Za-z0-9._-]+$');
 

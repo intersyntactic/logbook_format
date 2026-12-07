@@ -63,8 +63,11 @@ void main() {
     'refused in-use suit-3': RefusedInUse.named('suit-3')!,
     'refused expired': const RefusedWithoutDetail(RefusalWithoutDetail.expired),
     'refused not-yet': const RefusedWithoutDetail(RefusalWithoutDetail.notYet),
-    'refused not-the-slot': const RefusedWithoutDetail(
-      RefusalWithoutDetail.notTheSlot,
+    'refused not-in-the-driver-unit': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notInTheDriverUnit,
+    ),
+    'refused taking-driver-process-alive': const RefusedWithoutDetail(
+      RefusalWithoutDetail.takingDriverProcessAlive,
     ),
     'refused wrong-version': const RefusedWithoutDetail(
       RefusalWithoutDetail.wrongVersion,
@@ -79,11 +82,11 @@ void main() {
     'refused decision-not-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.decisionNotRoot,
     ),
-    'refused pool-body': const RefusedWithoutDetail(
-      RefusalWithoutDetail.poolBody,
+    'refused driver-line': const RefusedWithoutDetail(
+      RefusalWithoutDetail.driverLine,
     ),
-    'refused not-pool-member': const RefusedWithoutDetail(
-      RefusalWithoutDetail.notPoolMember,
+    'refused not-a-user-of-the-driver': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notAUserOfTheDriver,
     ),
     'refused kind-may-not-be-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.kindMayNotBeRoot,
@@ -254,9 +257,10 @@ void main() {
       bool isTake(RefusalWithoutDetail reason) => switch (reason) {
         RefusalWithoutDetail.expired ||
         RefusalWithoutDetail.notYet ||
-        RefusalWithoutDetail.notTheSlot ||
+        RefusalWithoutDetail.notInTheDriverUnit ||
+        RefusalWithoutDetail.takingDriverProcessAlive ||
         RefusalWithoutDetail.wrongVersion ||
-        RefusalWithoutDetail.notPoolMember => true,
+        RefusalWithoutDetail.notAUserOfTheDriver => true,
         RefusalWithoutDetail.tooLarge ||
         RefusalWithoutDetail.noHeader ||
         RefusalWithoutDetail.missionEndedBody ||
@@ -269,7 +273,7 @@ void main() {
         RefusalWithoutDetail.decisionBody ||
         RefusalWithoutDetail.outcomeNotRoot ||
         RefusalWithoutDetail.decisionNotRoot ||
-        RefusalWithoutDetail.poolBody ||
+        RefusalWithoutDetail.driverLine ||
         RefusalWithoutDetail.kindMayNotBeRoot => false,
       };
       expect(isTake(RefusalWithoutDetail.expired), isTrue);

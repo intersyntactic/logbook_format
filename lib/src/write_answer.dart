@@ -193,9 +193,14 @@ enum RefusalWithoutDetail {
   /// `valid-until`.
   notYet('not-yet'),
 
-  /// A take from outside the slot's unit, or from a second process in it
-  /// while the first is alive.
-  notTheSlot('not-the-slot'),
+  /// A take, or a write on a taken chain, from a process outside the
+  /// driver unit. Final: the sender is never this unit's.
+  notInTheDriverUnit('not-in-the-driver-unit'),
+
+  /// A take, or a write on a taken chain, from a driver process of the
+  /// unit while the one that took the chain is alive. Worth retrying: it
+  /// is accepted once that process has ended.
+  takingDriverProcessAlive('taking-driver-process-alive'),
 
   /// A take from a process whose driver version is not the expected one.
   wrongVersion('wrong-version'),
@@ -214,13 +219,14 @@ enum RefusalWithoutDetail {
   /// root a chain.
   kindMayNotBeRoot('kind-may-not-be-root'),
 
-  /// A `driver-pool-serving` or `driver-pool-stopped` whose body has no
-  /// whole `pool <name>` first line.
-  poolBody('pool-body'),
+  /// A `driver-process-serving` or `driver-process-stopped` whose body has
+  /// no whole `driver <name>` first line.
+  driverLine('driver-line'),
 
-  /// The sender is not on the sender table's `driver:` line for the pool
-  /// the entry names: a pool entry, or a take of a decision for that pool.
-  notPoolMember('not-pool-member');
+  /// The sender is not on the sender table's `driver:` line for the driver
+  /// the entry names: a driver process entry, or a take of a decision for
+  /// that driver.
+  notAUserOfTheDriver('not-a-user-of-the-driver');
 
   const RefusalWithoutDetail(this.wire);
 
