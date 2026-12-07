@@ -22,6 +22,11 @@ and one run of a unit a driver process. No old name or line is read.
   is final, and `refused taking-driver-process-alive`
   (`takingDriverProcessAlive`) is worth retrying once the process that
   took the chain has ended.
+- `refused kind-may-not-follow` and `refused once-kind-again` are bare
+  reasons (`RefusalWithoutDetail.kindMayNotFollow`, `onceKindAgain`); the
+  classes `RefusedKindMayNotFollow` and `RefusedOnceKindAgain` are gone.
+  The previous entry's kind, and the first entry's id, told a sender about
+  an entry it may not be allowed to read.
 
 ## 0.4.0
 
