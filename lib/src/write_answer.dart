@@ -83,6 +83,30 @@ sealed class WriteRefusal extends WriteAnswer {
   /// The line after `refused `.
   String get why;
 
+  /// Whether the same request, sent again unchanged, can later be accepted
+  /// without the sender doing anything else. A new refusal must be decided
+  /// here: the switch has no default.
+  ///
+  /// A hole heals when anyone resends its bytes, which may never happen, so
+  /// bound the retries. `in-use` is false because one of its causes, the
+  /// loop user and the suit being the same user, never heals.
+  bool get retryLater => switch (this) {
+    RefusedWithoutDetail(:final reason) => reason.retryLater,
+    RefusedHole() => true,
+    RefusedKindForUnreadUser() ||
+    RefusedKindForUser() ||
+    RefusedDuplicate() ||
+    RefusedUnknown() ||
+    RefusedNotTip() ||
+    RefusedMissionEnded() ||
+    RefusedTrajectoryClosed() ||
+    RefusedUsersAssignedAgain() ||
+    RefusedDecidedAgain() ||
+    RefusedNoUser() ||
+    RefusedNotOneUser() ||
+    RefusedInUse() => false,
+  };
+
   @override
   String toLine() => '${WriteAnswer._refused}$why';
 
@@ -237,6 +261,32 @@ enum RefusalWithoutDetail {
 
   /// The reason as the line writes it.
   final String wire;
+
+  /// Whether the same request can later be accepted unchanged; see
+  /// [WriteRefusal.retryLater].
+  bool get retryLater => switch (this) {
+    takingDriverProcessAlive || notYet => true,
+    tooLarge ||
+    noHeader ||
+    missionEndedBody ||
+    trajectoryClosedBody ||
+    usersAssignedNotRoot ||
+    noParent ||
+    parentUnowned ||
+    notOwner ||
+    usersAssignedBody ||
+    expired ||
+    notInTheDriverUnit ||
+    wrongVersion ||
+    decisionBody ||
+    outcomeNotRoot ||
+    decisionNotRoot ||
+    kindMayNotBeRoot ||
+    kindMayNotFollow ||
+    onceKindAgain ||
+    driverLine ||
+    notAUserOfTheDriver => false,
+  };
 
   static final _byWire = {for (final r in values) r.wire: r};
 }

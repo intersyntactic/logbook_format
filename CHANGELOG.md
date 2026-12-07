@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+
+- `WriteRefusal.retryLater`: whether the same request, sent again
+  unchanged, can later be accepted. True for
+  `taking-driver-process-alive`, `not-yet` and `hole <entry>`. False for
+  `not-tip <tip>`, which needs a request naming the tip, and for every
+  other refusal. `in-use` is false because one of its causes (the loop
+  user and the suit being the same user) never heals.
+- `DriverHeadedBody`'s doc names `Kind.driverProcessServing` and
+  `driverProcessStopped`.
+
 ## 0.5.0
 
 Breaking. A pool is now a driver, a slot or pool member a driver unit,
