@@ -15,8 +15,7 @@ void main() {
       Kind.airlockDecisionOnAction,
       Kind.take,
       Kind.outcomeOfProposedAction,
-      Kind.driverReleaseExpected,
-      Kind.dispatchThroughLogbookStarted,
+      Kind.driverVersionExpected,
       Kind.driverPoolServing,
       Kind.driverPoolStopped,
     ]) {

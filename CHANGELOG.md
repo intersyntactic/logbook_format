@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0
+
+- Breaking: `Kind.dispatchThroughLogbookStarted` is gone. The cutover to
+  dispatching through the logbook starts a fresh logbook, so no chain
+  begins before it. `outcomeNotRoot` and `decisionNotRoot` no longer
+  mention it.
+- Breaking: refusals for the sender table's `extends:` and `once:` lines.
+  `RefusalWithoutDetail.kindMayNotBeRoot` (`refused kind-may-not-be-root`),
+  `RefusedKindMayNotFollow` (`refused kind-may-not-follow <kind>`, the
+  previous entry's kind) and `RefusedOnceKindAgain`
+  (`refused once-kind-again <entry>`, the entry already of that kind).
+  A switch that names every case needs all three.
+- Breaking: "release" becomes "version" for a driver's version.
+  `Kind.driverReleaseExpected` (`driver-release-expected`) is now
+  `Kind.driverVersionExpected` (`driver-version-expected`), and
+  `RefusalWithoutDetail.wrongRelease` (`refused wrong-release`) is now
+  `wrongVersion` (`refused wrong-version`).
+
 ## 0.3.0
 
 - Breaking: `RefusalWithoutDetail` gains `poolBody` (`refused pool-body`)
