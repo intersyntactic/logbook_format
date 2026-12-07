@@ -12,7 +12,7 @@ speaks, without the code that writes it:
   sender may write. `Kind.read` also takes `started`, which only the
   service writes.
 - `AttachedBody`: an attaching entry's parent line and the rest.
-- `DecisionBody`: a decision's parent line, then `pool <name>` and
+- `DecisionBody`: a decision's parent line, then `driver <name>` and
   `valid-until <UTC ms>`, which only an `Allow` writes, then the
   airlock's own lines.
 

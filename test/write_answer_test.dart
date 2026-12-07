@@ -63,8 +63,11 @@ void main() {
     'refused in-use suit-3': RefusedInUse.named('suit-3')!,
     'refused expired': const RefusedWithoutDetail(RefusalWithoutDetail.expired),
     'refused not-yet': const RefusedWithoutDetail(RefusalWithoutDetail.notYet),
-    'refused not-the-slot': const RefusedWithoutDetail(
-      RefusalWithoutDetail.notTheSlot,
+    'refused not-in-the-driver-unit': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notInTheDriverUnit,
+    ),
+    'refused taking-driver-process-alive': const RefusedWithoutDetail(
+      RefusalWithoutDetail.takingDriverProcessAlive,
     ),
     'refused wrong-version': const RefusedWithoutDetail(
       RefusalWithoutDetail.wrongVersion,
@@ -79,20 +82,21 @@ void main() {
     'refused decision-not-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.decisionNotRoot,
     ),
-    'refused pool-body': const RefusedWithoutDetail(
-      RefusalWithoutDetail.poolBody,
+    'refused driver-line': const RefusedWithoutDetail(
+      RefusalWithoutDetail.driverLine,
     ),
-    'refused not-pool-member': const RefusedWithoutDetail(
-      RefusalWithoutDetail.notPoolMember,
+    'refused not-a-user-of-the-driver': const RefusedWithoutDetail(
+      RefusalWithoutDetail.notAUserOfTheDriver,
     ),
     'refused kind-may-not-be-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.kindMayNotBeRoot,
     ),
-    'refused kind-may-not-follow turn': RefusedKindMayNotFollow(turn),
-    'refused kind-may-not-follow started': RefusedKindMayNotFollow(
-      Kind.started,
+    'refused kind-may-not-follow': const RefusedWithoutDetail(
+      RefusalWithoutDetail.kindMayNotFollow,
     ),
-    'refused once-kind-again $a': RefusedOnceKindAgain(idA),
+    'refused once-kind-again': const RefusedWithoutDetail(
+      RefusalWithoutDetail.onceKindAgain,
+    ),
   };
 
   group('WriteAnswer', () {
@@ -180,13 +184,9 @@ void main() {
         'refused duplicate xyz',
         'refused not-tip $a $a',
         'refused decided-again',
-        'refused once-kind-again',
-        'refused once-kind-again xyz',
-        'refused kind-may-not-follow',
+        'refused once-kind-again $a',
         'refused kind-may-not-follow ',
-        'refused kind-may-not-follow -',
-        'refused kind-may-not-follow tu/rn',
-        'refused kind-may-not-follow turn turn',
+        'refused kind-may-not-follow turn',
         'refused kind-may-not-be-root turn',
         'refused no-user',
         'refused no-user ',
@@ -240,8 +240,6 @@ void main() {
         RefusedTrajectoryClosed() ||
         RefusedUsersAssignedAgain() ||
         RefusedDecidedAgain() ||
-        RefusedKindMayNotFollow() ||
-        RefusedOnceKindAgain() ||
         RefusedNoUser() ||
         RefusedNotOneUser() ||
         RefusedInUse() => 'refused',
@@ -254,9 +252,10 @@ void main() {
       bool isTake(RefusalWithoutDetail reason) => switch (reason) {
         RefusalWithoutDetail.expired ||
         RefusalWithoutDetail.notYet ||
-        RefusalWithoutDetail.notTheSlot ||
+        RefusalWithoutDetail.notInTheDriverUnit ||
+        RefusalWithoutDetail.takingDriverProcessAlive ||
         RefusalWithoutDetail.wrongVersion ||
-        RefusalWithoutDetail.notPoolMember => true,
+        RefusalWithoutDetail.notAUserOfTheDriver => true,
         RefusalWithoutDetail.tooLarge ||
         RefusalWithoutDetail.noHeader ||
         RefusalWithoutDetail.missionEndedBody ||
@@ -269,8 +268,10 @@ void main() {
         RefusalWithoutDetail.decisionBody ||
         RefusalWithoutDetail.outcomeNotRoot ||
         RefusalWithoutDetail.decisionNotRoot ||
-        RefusalWithoutDetail.poolBody ||
-        RefusalWithoutDetail.kindMayNotBeRoot => false,
+        RefusalWithoutDetail.driverLine ||
+        RefusalWithoutDetail.kindMayNotBeRoot ||
+        RefusalWithoutDetail.kindMayNotFollow ||
+        RefusalWithoutDetail.onceKindAgain => false,
       };
       expect(isTake(RefusalWithoutDetail.expired), isTrue);
     });

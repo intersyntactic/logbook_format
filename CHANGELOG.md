@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.0
+
+Breaking. A pool is now a driver, a slot or pool member a driver unit,
+and one run of a unit a driver process. No old name or line is read.
+
+- `DriverPoolName` is `DriverName`, and `AllowHead.pool` is
+  `AllowHead.driver`. An `Allow`'s line is `driver <name>`, not
+  `pool <name>`.
+- `DriverPoolHeadedBody` is `DriverHeadedBody`, whose first line is
+  `driver <name>`, and its `pool` is `driver`.
+- `Kind.driverPoolServing`/`driverPoolStopped` (`driver-pool-serving`,
+  `driver-pool-stopped`) are `Kind.driverProcessServing`/
+  `driverProcessStopped` (`driver-process-serving`,
+  `driver-process-stopped`).
+- `refused pool-body` is `refused driver-line` (`driverLine`), and
+  `refused not-pool-member` is `refused not-a-user-of-the-driver`
+  (`notAUserOfTheDriver`).
+- `refused not-the-slot` splits in two, for a take and for any write on
+  a taken chain. `refused not-in-the-driver-unit` (`notInTheDriverUnit`)
+  is final, and `refused taking-driver-process-alive`
+  (`takingDriverProcessAlive`) is worth retrying once the process that
+  took the chain has ended.
+- `refused kind-may-not-follow` and `refused once-kind-again` are bare
+  reasons (`RefusalWithoutDetail.kindMayNotFollow`, `onceKindAgain`); the
+  classes `RefusedKindMayNotFollow` and `RefusedOnceKindAgain` are gone.
+  The previous entry's kind, and the first entry's id, told a sender about
+  an entry it may not be allowed to read.
+
 ## 0.4.0
 
 - Breaking: `Kind.dispatchThroughLogbookStarted` is gone. The cutover to
