@@ -211,6 +211,18 @@ void main() {
       }
     });
 
+    test('only a refusal the same request can outwait is retried later', () {
+      final retried = {
+        for (final MapEntry(key: line, value: answer) in table.entries)
+          if (answer case WriteRefusal(retryLater: true)) line,
+      };
+      expect(retried, {
+        'refused taking-driver-process-alive',
+        'refused not-yet',
+        'refused hole $b',
+      });
+    });
+
     test('a refusal that carries a value refuses one it cannot hold', () {
       expect(RefusedKindForUser.forUid(turn, -1), isNull);
       expect(RefusedKindForUser.forUid(turn, 0x100000000), isNull);

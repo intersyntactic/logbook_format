@@ -115,7 +115,7 @@ final class DecisionBody {
   ).encode();
 }
 
-/// The body of a [Kind.driverUnitServing] or [Kind.driverUnitStopped]
+/// The body of a [Kind.driverProcessServing] or [Kind.driverProcessStopped]
 /// entry: `driver <name>`, the driver the entry speaks for, then the
 /// airlock API's lines, which the logbook never reads. For a suit's driver
 /// it is the driver derived from the suit, so the logbook checks the
