@@ -12,6 +12,11 @@
   previous entry's kind) and `RefusedOnceKindAgain`
   (`refused once-kind-again <entry>`, the entry already of that kind).
   A switch that names every case needs all three.
+- Breaking: "release" becomes "version" for a driver's version.
+  `Kind.driverReleaseExpected` (`driver-release-expected`) is now
+  `Kind.driverVersionExpected` (`driver-version-expected`), and
+  `RefusalWithoutDetail.wrongRelease` (`refused wrong-release`) is now
+  `wrongVersion` (`refused wrong-version`).
 
 ## 0.3.0
 

@@ -66,8 +66,8 @@ void main() {
     'refused not-the-slot': const RefusedWithoutDetail(
       RefusalWithoutDetail.notTheSlot,
     ),
-    'refused wrong-release': const RefusedWithoutDetail(
-      RefusalWithoutDetail.wrongRelease,
+    'refused wrong-version': const RefusedWithoutDetail(
+      RefusalWithoutDetail.wrongVersion,
     ),
     'refused decided-again $b': RefusedDecidedAgain(idB),
     'refused decision-body': const RefusedWithoutDetail(
@@ -255,7 +255,7 @@ void main() {
         RefusalWithoutDetail.expired ||
         RefusalWithoutDetail.notYet ||
         RefusalWithoutDetail.notTheSlot ||
-        RefusalWithoutDetail.wrongRelease ||
+        RefusalWithoutDetail.wrongVersion ||
         RefusalWithoutDetail.notPoolMember => true,
         RefusalWithoutDetail.tooLarge ||
         RefusalWithoutDetail.noHeader ||

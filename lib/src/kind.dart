@@ -33,8 +33,8 @@ final class Kind {
   /// Only the chain's owner may write one.
   static final outcomeOfProposedAction = Kind._('outcome-of-proposed-action');
 
-  /// The release a driver pool is expected to run.
-  static final driverReleaseExpected = Kind._('driver-release-expected');
+  /// The version a driver pool is expected to run.
+  static final driverVersionExpected = Kind._('driver-version-expected');
 
   /// A run of a driver pool's unit started serving; its body is a
   /// `DriverPoolHeadedBody`. Only a user the sender table's `driver:` line

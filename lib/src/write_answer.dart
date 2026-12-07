@@ -197,8 +197,8 @@ enum RefusalWithoutDetail {
   /// while the first is alive.
   notTheSlot('not-the-slot'),
 
-  /// A take from a process whose driver release is not the expected one.
-  wrongRelease('wrong-release'),
+  /// A take from a process whose driver version is not the expected one.
+  wrongVersion('wrong-version'),
 
   /// An `airlock-decision-on-action` whose body is not a `DecisionBody`.
   decisionBody('decision-body'),
