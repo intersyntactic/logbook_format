@@ -176,6 +176,9 @@ sealed class WriteRefusal extends WriteAnswer {
 }
 
 /// The refusals whose line is only their reason.
+///
+/// A new reason ships as a patch, so match the reasons you handle or ask
+/// [retryLater]; don't switch over every reason.
 enum RefusalWithoutDetail {
   /// The request is larger than the service reads.
   tooLarge('too-large'),
@@ -255,7 +258,18 @@ enum RefusalWithoutDetail {
   /// The sender is not on the sender table's `driver:` line for the driver
   /// the entry names: a driver process entry, or a take of a decision for
   /// that driver.
-  notAUserOfTheDriver('not-a-user-of-the-driver');
+  notAUserOfTheDriver('not-a-user-of-the-driver'),
+
+  /// A `take` whose body is not a take body.
+  takeBody('take-body'),
+
+  /// A `take` whose body is a take body whose `user` line is not the
+  /// sender's uid.
+  takeUserNotSender('take-user-not-sender'),
+
+  /// A `driver-version-expected` whose body is not a driver version
+  /// expected body.
+  driverVersionExpectedBody('driver-version-expected-body');
 
   const RefusalWithoutDetail(this.wire);
 
@@ -285,7 +299,10 @@ enum RefusalWithoutDetail {
     kindMayNotFollow ||
     onceKindAgain ||
     driverLine ||
-    notAUserOfTheDriver => false,
+    notAUserOfTheDriver ||
+    takeBody ||
+    takeUserNotSender ||
+    driverVersionExpectedBody => false,
   };
 
   static final _byWire = {for (final r in values) r.wire: r};
