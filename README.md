@@ -34,8 +34,15 @@ written as.
 
 ## Versions
 
-`WriteAnswer`, `RefusalWithoutDetail` and `DecisionHead` are closed sets
-that dependents switch over case by case. A new case breaks those
-switches, so it is a minor release (0.2.x to 0.3.0), never a patch. The
-tests switch over each set the same way, so a new case fails to compile
-until it is added there, next to this rule.
+`WriteAnswer`, `WriteRefusal` and `DecisionHead` are closed sets that
+dependents switch over case by case. A new case breaks those switches,
+so it is a minor release (0.2.x to 0.3.0), never a patch.
+
+`RefusalWithoutDetail` is a closed set that dependents do not switch
+over case by case: they ask a reason's `retryLater`, or match the one
+reason they handle. A new reason is a patch. A client built on an
+earlier patch reads the new line as no answer and retries it, so every
+program that can be sent the new reason locks the patch that adds it.
+
+The tests switch over each set case by case, so a new case fails to
+compile until it is added there, next to this rule.

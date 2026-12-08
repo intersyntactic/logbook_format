@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2
+
+- Three final refusals for is_logbook's take checks:
+  `refused take-body` (`takeBody`), a `take` whose body is not a take
+  body; `refused take-user-not-sender` (`takeUserNotSender`), a take
+  body whose `user` line is not the sender's uid; and
+  `refused driver-version-expected-body` (`driverVersionExpectedBody`).
+- A new `RefusalWithoutDetail` reason is now a patch: dependents match
+  the reasons they handle or ask `retryLater`. A client on 0.5.0 or
+  0.5.1 reads the new lines as no answer and retries, so every program
+  that sends a `take` or `driver-version-expected` locks 0.5.2.
+
 ## 0.5.1
 
 - `WriteRefusal.retryLater`: whether the same request, sent again

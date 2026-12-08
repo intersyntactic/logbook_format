@@ -88,6 +88,15 @@ void main() {
     'refused not-a-user-of-the-driver': const RefusedWithoutDetail(
       RefusalWithoutDetail.notAUserOfTheDriver,
     ),
+    'refused take-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.takeBody,
+    ),
+    'refused take-user-not-sender': const RefusedWithoutDetail(
+      RefusalWithoutDetail.takeUserNotSender,
+    ),
+    'refused driver-version-expected-body': const RefusedWithoutDetail(
+      RefusalWithoutDetail.driverVersionExpectedBody,
+    ),
     'refused kind-may-not-be-root': const RefusedWithoutDetail(
       RefusalWithoutDetail.kindMayNotBeRoot,
     ),
@@ -259,7 +268,8 @@ void main() {
       expect(describe(EntryAdded(idA)), 'added');
     });
 
-    // As above: a new reason is a minor release, and fails to compile here.
+    // A new reason fails to compile here. Dependents don't switch over
+    // reasons case by case, so it ships as a patch (see the README).
     test('a switch over a reason without detail names every reason', () {
       bool isTake(RefusalWithoutDetail reason) => switch (reason) {
         RefusalWithoutDetail.expired ||
@@ -267,7 +277,9 @@ void main() {
         RefusalWithoutDetail.notInTheDriverUnit ||
         RefusalWithoutDetail.takingDriverProcessAlive ||
         RefusalWithoutDetail.wrongVersion ||
-        RefusalWithoutDetail.notAUserOfTheDriver => true,
+        RefusalWithoutDetail.notAUserOfTheDriver ||
+        RefusalWithoutDetail.takeBody ||
+        RefusalWithoutDetail.takeUserNotSender => true,
         RefusalWithoutDetail.tooLarge ||
         RefusalWithoutDetail.noHeader ||
         RefusalWithoutDetail.missionEndedBody ||
@@ -283,7 +295,8 @@ void main() {
         RefusalWithoutDetail.driverLine ||
         RefusalWithoutDetail.kindMayNotBeRoot ||
         RefusalWithoutDetail.kindMayNotFollow ||
-        RefusalWithoutDetail.onceKindAgain => false,
+        RefusalWithoutDetail.onceKindAgain ||
+        RefusalWithoutDetail.driverVersionExpectedBody => false,
       };
       expect(isTake(RefusalWithoutDetail.expired), isTrue);
     });
