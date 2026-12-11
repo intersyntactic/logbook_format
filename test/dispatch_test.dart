@@ -92,16 +92,20 @@ void main() {
       expect(allows(DenyHead.deny), isFalse);
     });
 
-    test('an Allow is parent, driver, valid-until, then the rest', () {
+    final request = ObjectId.of(bytes('request'));
+    final piece = ObjectId.of(bytes('piece'));
+
+    test('an Allow is parent, driver, valid-until, reads, then the rest', () {
       final body = DecisionBody(
         proposal,
-        AllowHead(driver, until),
+        AllowHead(driver, until, reads: [request, piece]),
         bytes('human line\n{"json":1}'),
       ).encode();
       expect(
         utf8.decode(body),
         '${proposal.hex}\ndriver web-request\n'
         'valid-until ${until.millisecondsSinceEpoch}\n'
+        'reads ${request.hex}\nreads ${piece.hex}\n'
         'human line\n{"json":1}',
       );
       final read = DecisionBody.parse(body)!;
@@ -110,7 +114,89 @@ void main() {
       expect(head.driver, driver);
       expect(head.validUntil, until);
       expect(head.validUntil.isUtc, isTrue);
+      expect(head.reads, [request, piece]);
       expect(utf8.decode(read.rest), 'human line\n{"json":1}');
+    });
+
+    test('an Allow may list no reads', () {
+      final body = DecisionBody(
+        proposal,
+        AllowHead(driver, until, reads: []),
+        bytes('t@1 -> allow\n'),
+      ).encode();
+      final read = DecisionBody.parse(body)!;
+      final head = read.head as AllowHead; // cast-ok: asserting the case read
+      expect(head.reads, isEmpty);
+      expect(utf8.decode(read.rest), 't@1 -> allow\n');
+    });
+
+    test('reading the reads stops at the first other line', () {
+      final read = DecisionBody.parse(
+        bytes(
+          '${proposal.hex}\ndriver web-request\nvalid-until 5\n'
+          'reads ${request.hex}\nhuman line\nreads ${piece.hex}\n',
+        ),
+      )!;
+      final head = read.head as AllowHead; // cast-ok: asserting the case read
+      expect(head.reads, [request]);
+      expect(utf8.decode(read.rest), 'human line\nreads ${piece.hex}\n');
+    });
+
+    test('a broken or repeated reads line is refused', () {
+      for (final reads in [
+        'reads \n',
+        'reads ${request.hex.toUpperCase()}\n',
+        'reads ${request.hex.substring(1)}\n',
+        'reads ${request.hex} \n',
+        'reads  ${request.hex}\n',
+        'reads ${request.hex}',
+        'reads ${request.hex}\nreads ${request.hex}\n',
+        'reads é\n',
+      ]) {
+        expect(
+          DecisionBody.parse(
+            bytes(
+              '${proposal.hex}\ndriver web-request\nvalid-until 5\n${reads}r',
+            ),
+          ),
+          isNull,
+          reason: reads,
+        );
+      }
+    });
+
+    test('an AllowHead refuses an id named twice', () {
+      expect(
+        () => AllowHead(driver, until, reads: [request, piece, request]),
+        throwsArgumentError,
+      );
+    });
+
+    test('an AllowHead keeps its own copy of the reads', () {
+      final reads = [request];
+      final head = AllowHead(driver, until, reads: reads);
+      reads.add(piece);
+      expect(head.reads, [request]);
+      expect(() => head.reads.add(piece), throwsUnsupportedError);
+    });
+
+    test('a rest that would read back as head lines is refused', () {
+      expect(
+        () => DecisionBody(
+          proposal,
+          AllowHead(driver, until, reads: []),
+          bytes('reads ${piece.hex}\n'),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => DecisionBody(
+          proposal,
+          DenyHead.deny,
+          bytes('driver web-request\nvalid-until 5\n'),
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('a deny is parent, then the rest', () {
@@ -132,6 +218,7 @@ void main() {
         'driver web-request\nvalid-until 01\n',
         'driver web-request\nvalid-until -5\n',
         'driver a b\nvalid-until 5\n',
+        'driver wéb\nvalid-until 5\n',
       ]) {
         expect(
           DecisionBody.parse(bytes('${proposal.hex}\n${head}rest')),
@@ -143,7 +230,7 @@ void main() {
 
     test('an AllowHead keeps its instant as UTC milliseconds', () {
       final local = DateTime.fromMicrosecondsSinceEpoch(1000999);
-      final head = AllowHead(driver, local);
+      final head = AllowHead(driver, local, reads: []);
       expect(head.validUntil.isUtc, isTrue);
       expect(head.validUntil.millisecondsSinceEpoch, 1000);
     });

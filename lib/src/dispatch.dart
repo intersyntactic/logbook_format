@@ -30,29 +30,45 @@ final class DriverName {
 }
 
 /// The lines of a decision the logbook reads, after its parent line. An
-/// `Allow` names the driver that may take it and the instant it stops being
-/// takeable; a deny writes neither line.
+/// `Allow` names the driver that may take it, the instant it stops being
+/// takeable and the entries the driver may get; a deny writes no lines.
 sealed class DecisionHead {
   const DecisionHead();
 }
 
-/// An `Allow`'s head: `driver <name>` and `valid-until <milliseconds>`.
+/// An `Allow`'s head: `driver <name>`, `valid-until <milliseconds>`, then a
+/// `reads <id>` line for each entry the driver may get, in order.
 final class AllowHead extends DecisionHead {
-  AllowHead._(this.driver, this.validUntil);
+  AllowHead._(this.driver, this.validUntil, this.reads);
 
-  /// [validUntil] as UTC, to the millisecond.
-  factory AllowHead(DriverName driver, DateTime validUntil) => AllowHead._(
-    driver,
-    DateTime.fromMillisecondsSinceEpoch(
-      validUntil.millisecondsSinceEpoch,
-      isUtc: true,
-    ),
-  );
+  /// [validUntil] as UTC, to the millisecond. Throws [ArgumentError] when
+  /// [reads] names an id twice, which [DecisionBody.parse] refuses.
+  factory AllowHead(
+    DriverName driver,
+    DateTime validUntil, {
+    required List<ObjectId> reads,
+  }) {
+    if (reads.toSet().length != reads.length) {
+      throw ArgumentError.value(reads, 'reads', 'names an id twice');
+    }
+    return AllowHead._(
+      driver,
+      DateTime.fromMillisecondsSinceEpoch(
+        validUntil.millisecondsSinceEpoch,
+        isUtc: true,
+      ),
+      List.unmodifiable(reads),
+    );
+  }
 
   final DriverName driver;
 
   /// The last instant a take is accepted, by the logbook's clock.
   final DateTime validUntil;
+
+  /// The entries the driver may `get` under this Allow, possibly none, each
+  /// once, in the order written.
+  final List<ObjectId> reads;
 }
 
 /// A deny's head, which has no lines.
@@ -65,7 +81,25 @@ final class DenyHead extends DecisionHead {
 /// The body of an [Kind.airlockDecisionOnAction] entry: the proposal it
 /// attaches to, its [DecisionHead], and the airlock's own lines after it.
 final class DecisionBody {
-  const DecisionBody(this.proposal, this.head, this.rest);
+  const DecisionBody._(this.proposal, this.head, this.rest);
+
+  /// Throws [ArgumentError] when [rest] starts with a line that would be
+  /// read back as part of the head: `driver ` after a deny, `reads ` after
+  /// an Allow.
+  factory DecisionBody(ObjectId proposal, DecisionHead head, Uint8List rest) {
+    final next = switch (head) {
+      AllowHead() => _reads,
+      DenyHead() => _driver,
+    };
+    if (_startsWith(rest, next)) {
+      throw ArgumentError.value(
+        'starts "$next"',
+        'rest',
+        'would be read back as part of the head',
+      );
+    }
+    return DecisionBody._(proposal, head, rest);
+  }
 
   final ObjectId proposal;
   final DecisionHead head;
@@ -75,39 +109,59 @@ final class DecisionBody {
 
   static const _driver = 'driver ';
   static const _validUntil = 'valid-until ';
+  static const _reads = 'reads ';
 
-  /// [body] read back; null when it has no parent line, or starts a
-  /// `driver` line that is not a whole [AllowHead].
+  /// [body] read back; null when it has no parent line, when a line where
+  /// the head goes starts `driver ` or `reads ` but is not a whole head
+  /// line, or when it names a `reads` id twice.
   static DecisionBody? parse(Uint8List body) {
     final attached = AttachedBody.parse(body);
     if (attached == null) return null;
     final rest = attached.rest;
-    final (driverLine, afterDriver) = _line(rest);
-    if (driverLine == null || !driverLine.startsWith(_driver)) {
-      return DecisionBody(attached.parent, DenyHead.deny, rest);
+    if (!_startsWith(rest, _driver)) {
+      return DecisionBody._(attached.parent, DenyHead.deny, rest);
     }
+    final (driverLine, afterDriver) = _line(rest);
     final (untilLine, afterUntil) = _line(afterDriver);
-    if (untilLine == null || !untilLine.startsWith(_validUntil)) return null;
-    return switch ((
-      DriverName.parse(driverLine.substring(_driver.length)),
-      _natural(untilLine.substring(_validUntil.length)),
-    )) {
-      (final driver?, final ms?) => DecisionBody(
-        attached.parent,
-        AllowHead(driver, DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)),
-        afterUntil,
+    if (driverLine == null ||
+        untilLine == null ||
+        !untilLine.startsWith(_validUntil)) {
+      return null;
+    }
+    final driver = DriverName.parse(driverLine.substring(_driver.length));
+    final ms = _natural(untilLine.substring(_validUntil.length));
+    if (driver == null || ms == null) return null;
+    final reads = <ObjectId>[];
+    var after = afterUntil;
+    while (_startsWith(after, _reads)) {
+      final (readsLine, next) = _line(after);
+      final id = readsLine == null
+          ? null
+          : ObjectId.parse(readsLine.substring(_reads.length));
+      if (id == null || reads.contains(id)) return null;
+      reads.add(id);
+      after = next;
+    }
+    return DecisionBody._(
+      attached.parent,
+      AllowHead._(
+        driver,
+        DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+        List.unmodifiable(reads),
       ),
-      _ => null,
-    };
+      after,
+    );
   }
 
   Uint8List encode() => AttachedBody(
     proposal,
     Uint8List.fromList([
       ...ascii.encode(switch (head) {
-        AllowHead(:final driver, :final validUntil) =>
-          '$_driver$driver\n'
-              '$_validUntil${validUntil.millisecondsSinceEpoch}\n',
+        AllowHead(:final driver, :final validUntil, :final reads) => [
+          '$_driver$driver\n',
+          '$_validUntil${validUntil.millisecondsSinceEpoch}\n',
+          for (final id in reads) '$_reads${id.hex}\n',
+        ].join(),
         DenyHead() => '',
       }),
       ...rest,
@@ -157,3 +211,12 @@ final class DriverHeadedBody {
 /// leading zero, at most 16 of them so it fits a Dart int. Null otherwise.
 int? _natural(String s) =>
     RegExp(r'^(0|[1-9][0-9]{0,15})$').hasMatch(s) ? int.parse(s) : null;
+
+/// Whether [bytes] starts with the ASCII [prefix].
+bool _startsWith(Uint8List bytes, String prefix) {
+  if (bytes.length < prefix.length) return false;
+  for (var i = 0; i < prefix.length; i++) {
+    if (bytes[i] != prefix.codeUnitAt(i)) return false;
+  }
+  return true;
+}

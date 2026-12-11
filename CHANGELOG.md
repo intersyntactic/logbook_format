@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0
+
+Breaking.
+
+- An Allow's head lists the entries its driver may `get`: after
+  `valid-until <ms>`, zero or more `reads <id>` lines, in order, each id
+  once. `AllowHead` takes `reads:` and has `reads`. `DecisionBody.parse`
+  returns null for a line starting `reads ` that is not a whole id, or
+  for an id listed twice; reading stops at the first other line.
+- `DecisionBody`'s constructor throws `ArgumentError` when the airlock's
+  lines would read back as part of the head: a rest starting `reads `
+  after an Allow, or `driver ` after a deny. A line starting `driver `
+  that is not ASCII now makes `parse` return null instead of reading as
+  a deny's lines.
+- `refused reads-not-on-trajectory <entry>`
+  (`RefusedReadsNotOnTrajectory`): an Allow lists an entry the logbook
+  holds but not on a chain of the trajectory it decides on.
+
 ## 0.5.2
 
 - Three final refusals for is_logbook's take checks:
