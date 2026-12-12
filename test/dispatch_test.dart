@@ -95,28 +95,35 @@ void main() {
     final request = ObjectId.of(bytes('request'));
     final piece = ObjectId.of(bytes('piece'));
 
-    test('an Allow is parent, driver, valid-until, reads, then the rest', () {
-      final body = DecisionBody(
-        proposal,
-        AllowHead(driver, until, reads: [request, piece]),
-        bytes('human line\n{"json":1}'),
-      ).encode();
-      expect(
-        utf8.decode(body),
-        '${proposal.hex}\ndriver web-request\n'
-        'valid-until ${until.millisecondsSinceEpoch}\n'
-        'reads ${request.hex}\nreads ${piece.hex}\n'
-        'human line\n{"json":1}',
-      );
-      final read = DecisionBody.parse(body)!;
-      expect(read.proposal, proposal);
-      final head = read.head as AllowHead; // cast-ok: asserting the case read
-      expect(head.driver, driver);
-      expect(head.validUntil, until);
-      expect(head.validUntil.isUtc, isTrue);
-      expect(head.reads, [request, piece]);
-      expect(utf8.decode(read.rest), 'human line\n{"json":1}');
-    });
+    // A head that is neither empty nor a whole Allow, then the rest.
+    DecisionBody? withHead(String head) =>
+        DecisionBody.parse(bytes('${proposal.hex}\n$head\nrest'));
+
+    test(
+      'an Allow is parent, driver, valid-until, reads, empty line, rest',
+      () {
+        final body = DecisionBody(
+          proposal,
+          AllowHead(driver, until, reads: [request, piece]),
+          bytes('human line\n{"json":1}'),
+        ).encode();
+        expect(
+          utf8.decode(body),
+          '${proposal.hex}\ndriver web-request\n'
+          'valid-until ${until.millisecondsSinceEpoch}\n'
+          'reads ${request.hex}\nreads ${piece.hex}\n'
+          '\nhuman line\n{"json":1}',
+        );
+        final read = DecisionBody.parse(body)!;
+        expect(read.proposal, proposal);
+        final head = read.head as AllowHead; // cast-ok: asserting the case read
+        expect(head.driver, driver);
+        expect(head.validUntil, until);
+        expect(head.validUntil.isUtc, isTrue);
+        expect(head.reads, [request, piece]);
+        expect(utf8.decode(read.rest), 'human line\n{"json":1}');
+      },
+    );
 
     test('an Allow may list no reads', () {
       final body = DecisionBody(
@@ -130,38 +137,36 @@ void main() {
       expect(utf8.decode(read.rest), 't@1 -> allow\n');
     });
 
-    test('reading the reads stops at the first other line', () {
-      final read = DecisionBody.parse(
-        bytes(
-          '${proposal.hex}\ndriver web-request\nvalid-until 5\n'
-          'reads ${request.hex}\nhuman line\nreads ${piece.hex}\n',
-        ),
-      )!;
-      final head = read.head as AllowHead; // cast-ok: asserting the case read
-      expect(head.reads, [request]);
-      expect(utf8.decode(read.rest), 'human line\nreads ${piece.hex}\n');
-    });
-
-    test('a broken or repeated reads line is refused', () {
+    test('any line in an Allow head after valid-until must be a reads', () {
       for (final reads in [
         'reads \n',
         'reads ${request.hex.toUpperCase()}\n',
         'reads ${request.hex.substring(1)}\n',
         'reads ${request.hex} \n',
         'reads  ${request.hex}\n',
-        'reads ${request.hex}',
         'reads ${request.hex}\nreads ${request.hex}\n',
         'reads é\n',
+        'human line\n',
+        'reads ${request.hex}\nhuman line\n',
+        'driver web-request\n',
       ]) {
         expect(
-          DecisionBody.parse(
-            bytes(
-              '${proposal.hex}\ndriver web-request\nvalid-until 5\n${reads}r',
-            ),
-          ),
+          withHead('driver web-request\nvalid-until 5\n$reads'),
           isNull,
           reason: reads,
         );
+      }
+    });
+
+    test('a body with no empty line ending the head is refused', () {
+      for (final body in [
+        '${proposal.hex}\n',
+        '${proposal.hex}\nt@1 -> deny',
+        '${proposal.hex}\ndriver web-request\nvalid-until 5\n',
+        '${proposal.hex}\ndriver web-request\nvalid-until 5\n'
+            'reads ${request.hex}',
+      ]) {
+        expect(DecisionBody.parse(bytes(body)), isNull, reason: body);
       }
     });
 
@@ -180,38 +185,62 @@ void main() {
       expect(() => head.reads.add(piece), throwsUnsupportedError);
     });
 
-    test('a rest that would read back as head lines is refused', () {
+    test('a rest changed after construction does not change the body', () {
+      final rest = bytes('t@1 -> deny\n');
+      final body = DecisionBody(proposal, DenyHead.deny, rest);
+      rest[0] = 'x'.codeUnitAt(0);
+      expect(utf8.decode(body.rest), 't@1 -> deny\n');
+      expect(() => body.rest[0] = 0x78, throwsUnsupportedError);
+    });
+
+    test('a valid-until past what a DateTime holds is refused', () {
       expect(
-        () => DecisionBody(
-          proposal,
-          AllowHead(driver, until, reads: []),
-          bytes('reads ${piece.hex}\n'),
-        ),
-        throwsArgumentError,
+        withHead('driver web-request\nvalid-until 9999999999999999\n'),
+        isNull,
       );
+    });
+
+    test('an AllowHead refuses an instant before 1970', () {
       expect(
-        () => DecisionBody(
-          proposal,
-          DenyHead.deny,
-          bytes('driver web-request\nvalid-until 5\n'),
-        ),
+        () => AllowHead(driver, DateTime.utc(1969, 12, 31), reads: []),
         throwsArgumentError,
       );
     });
 
-    test('a deny is parent, then the rest', () {
+    test('a rest made of head lines reads back as the rest, not the head', () {
+      for (final (head, rest) in [
+        (DenyHead.deny as DecisionHead, 'driver web-request\nvalid-until 5\n'),
+        (DenyHead.deny, 'reads ${piece.hex}\n'),
+        (AllowHead(driver, until, reads: [request]), 'reads ${piece.hex}\n'),
+        (AllowHead(driver, until, reads: []), '\n\ndriver other\n'),
+      ]) {
+        final read = DecisionBody.parse(
+          DecisionBody(proposal, head, bytes(rest)).encode(),
+        )!;
+        expect(read.head.runtimeType, head.runtimeType, reason: rest);
+        if ((read.head, head) case (
+          AllowHead(reads: final got),
+          AllowHead(reads: final wrote),
+        )) {
+          expect(got, wrote, reason: rest);
+        }
+        expect(utf8.decode(read.rest), rest, reason: rest);
+      }
+    });
+
+    test('a deny is parent, empty line, then the rest', () {
       final body = DecisionBody(
         proposal,
         DenyHead.deny,
         bytes('t@1 reads x -> deny\n'),
       ).encode();
-      expect(utf8.decode(body), '${proposal.hex}\nt@1 reads x -> deny\n');
+      expect(utf8.decode(body), '${proposal.hex}\n\nt@1 reads x -> deny\n');
       final read = DecisionBody.parse(body)!;
       expect(read.head, DenyHead.deny);
       expect(utf8.decode(read.rest), 't@1 reads x -> deny\n');
     });
 
-    test('a broken driver head is refused, never read as a deny', () {
+    test('a head that is not empty and not a whole Allow is refused', () {
       for (final head in [
         'driver web-request\n',
         'driver web-request\nvalid-until soon\n',
@@ -219,12 +248,11 @@ void main() {
         'driver web-request\nvalid-until -5\n',
         'driver a b\nvalid-until 5\n',
         'driver wéb\nvalid-until 5\n',
+        'valid-until 5\ndriver web-request\n',
+        't@1 -> deny\n',
+        'reads ${request.hex}\n',
       ]) {
-        expect(
-          DecisionBody.parse(bytes('${proposal.hex}\n${head}rest')),
-          isNull,
-          reason: head,
-        );
+        expect(withHead(head), isNull, reason: head);
       }
     });
 

@@ -4,19 +4,24 @@
 
 Breaking.
 
-- An Allow's head lists the entries its driver may `get`: after
-  `valid-until <ms>`, zero or more `reads <id>` lines, in order, each id
-  once. `AllowHead` takes `reads:` and has `reads`. `DecisionBody.parse`
-  returns null for a line starting `reads ` that is not a whole id, or
-  for an id listed twice; reading stops at the first other line.
-- `DecisionBody`'s constructor throws `ArgumentError` when the airlock's
-  lines would read back as part of the head: a rest starting `reads `
-  after an Allow, or `driver ` after a deny. A line starting `driver `
-  that is not ASCII now makes `parse` return null instead of reading as
-  a deny's lines.
+- A decision's head ends with an empty line, so the airlock's own bytes
+  after it can never be read as head lines. A deny is
+  `<proposal>\n\n<rest>`. An Allow is `<proposal>\ndriver <name>\n
+  valid-until <ms>\n`, then `reads <id>` lines, then `\n<rest>`.
+  `DecisionBody.parse` returns null for a body with no empty line ending
+  the head, or a head that is neither empty nor a whole Allow.
+- An Allow lists the entries its driver may `get`: zero or more
+  `reads <id>` lines, in order, each id once. `AllowHead` takes `reads:`
+  and has `reads`. It throws `ArgumentError` for an id named twice or an
+  instant before 1970, neither of which `parse` reads back.
+- `DecisionBody.rest` is an unmodifiable copy.
+- `parse` returns null for a `valid-until` past what a `DateTime` holds,
+  where it threw.
 - `refused reads-not-on-trajectory <entry>`
   (`RefusedReadsNotOnTrajectory`): an Allow lists an entry the logbook
-  holds but not on a chain of the trajectory it decides on.
+  holds but not on a chain of the trajectory it decides on. A new
+  `WriteRefusal` case, so a switch over every `WriteRefusal` stops
+  compiling until it names it.
 
 ## 0.5.2
 
