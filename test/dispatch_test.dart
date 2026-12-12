@@ -95,7 +95,7 @@ void main() {
     final request = ObjectId.of(bytes('request'));
     final piece = ObjectId.of(bytes('piece'));
 
-    // A head that is neither empty nor a whole Allow, then the rest.
+    // A body of [head]'s lines, the empty line ending the head, then a rest.
     DecisionBody? withHead(String head) =>
         DecisionBody.parse(bytes('${proposal.hex}\n$head\nrest'));
 
@@ -104,7 +104,7 @@ void main() {
       () {
         final body = DecisionBody(
           proposal,
-          AllowHead(driver, until, reads: [request, piece]),
+          AllowHead(driver, until, reads: {request, piece}),
           bytes('human line\n{"json":1}'),
         ).encode();
         expect(
@@ -128,7 +128,7 @@ void main() {
     test('an Allow may list no reads', () {
       final body = DecisionBody(
         proposal,
-        AllowHead(driver, until, reads: []),
+        AllowHead(driver, until, reads: {}),
         bytes('t@1 -> allow\n'),
       ).encode();
       final read = DecisionBody.parse(body)!;
@@ -170,15 +170,8 @@ void main() {
       }
     });
 
-    test('an AllowHead refuses an id named twice', () {
-      expect(
-        () => AllowHead(driver, until, reads: [request, piece, request]),
-        throwsArgumentError,
-      );
-    });
-
     test('an AllowHead keeps its own copy of the reads', () {
-      final reads = [request];
+      final reads = {request};
       final head = AllowHead(driver, until, reads: reads);
       reads.add(piece);
       expect(head.reads, [request]);
@@ -202,7 +195,7 @@ void main() {
 
     test('an AllowHead refuses an instant before 1970', () {
       expect(
-        () => AllowHead(driver, DateTime.utc(1969, 12, 31), reads: []),
+        () => AllowHead(driver, DateTime.utc(1969, 12, 31), reads: {}),
         throwsArgumentError,
       );
     });
@@ -211,8 +204,8 @@ void main() {
       for (final (head, rest) in [
         (DenyHead.deny as DecisionHead, 'driver web-request\nvalid-until 5\n'),
         (DenyHead.deny, 'reads ${piece.hex}\n'),
-        (AllowHead(driver, until, reads: [request]), 'reads ${piece.hex}\n'),
-        (AllowHead(driver, until, reads: []), '\n\ndriver other\n'),
+        (AllowHead(driver, until, reads: {request}), 'reads ${piece.hex}\n'),
+        (AllowHead(driver, until, reads: {}), '\n\ndriver other\n'),
       ]) {
         final read = DecisionBody.parse(
           DecisionBody(proposal, head, bytes(rest)).encode(),
@@ -258,7 +251,7 @@ void main() {
 
     test('an AllowHead keeps its instant as UTC milliseconds', () {
       final local = DateTime.fromMicrosecondsSinceEpoch(1000999);
-      final head = AllowHead(driver, local, reads: []);
+      final head = AllowHead(driver, local, reads: {});
       expect(head.validUntil.isUtc, isTrue);
       expect(head.validUntil.millisecondsSinceEpoch, 1000);
     });

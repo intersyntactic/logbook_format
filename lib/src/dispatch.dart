@@ -42,19 +42,16 @@ sealed class DecisionHead {
 final class AllowHead extends DecisionHead {
   AllowHead._(this.driver, this.validUntil, this.reads);
 
-  /// [validUntil] as UTC, to the millisecond. Throws [ArgumentError] when
-  /// [validUntil] is before 1970 or [reads] names an id twice, neither of
-  /// which [DecisionBody.parse] reads back.
+  /// [validUntil] as UTC, to the millisecond, and [reads] in its iteration
+  /// order. Throws [ArgumentError] when [validUntil] is before 1970, which
+  /// [DecisionBody.parse] can't read back.
   factory AllowHead(
     DriverName driver,
     DateTime validUntil, {
-    required List<ObjectId> reads,
+    required Set<ObjectId> reads,
   }) {
     if (validUntil.millisecondsSinceEpoch < 0) {
       throw ArgumentError.value(validUntil, 'validUntil', 'is before 1970');
-    }
-    if (reads.toSet().length != reads.length) {
-      throw ArgumentError.value(reads, 'reads', 'names an id twice');
     }
     return AllowHead._(
       driver,
