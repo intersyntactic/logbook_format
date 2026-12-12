@@ -34,6 +34,7 @@ void main() {
     'refused unknown $b': RefusedUnknown(idB),
     'refused not-tip $a': RefusedNotTip(idA),
     'refused hole $b': RefusedHole(idB),
+    'refused reads-not-on-trajectory $a': RefusedReadsNotOnTrajectory(idA),
     'refused mission-ended-body': const RefusedWithoutDetail(
       RefusalWithoutDetail.missionEndedBody,
     ),
@@ -257,6 +258,7 @@ void main() {
         RefusedUnknown() ||
         RefusedNotTip() ||
         RefusedHole() ||
+        RefusedReadsNotOnTrajectory() ||
         RefusedMissionEnded() ||
         RefusedTrajectoryClosed() ||
         RefusedUsersAssignedAgain() ||

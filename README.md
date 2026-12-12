@@ -12,9 +12,10 @@ speaks, without the code that writes it:
   sender may write. `Kind.read` also takes `started`, which only the
   service writes.
 - `AttachedBody`: an attaching entry's parent line and the rest.
-- `DecisionBody`: a decision's parent line, then `driver <name>` and
-  `valid-until <UTC ms>`, which only an `Allow` writes, then the
-  airlock's own lines.
+- `DecisionBody`: a decision's parent line, its head, an empty line,
+  then the airlock's own bytes. Only an `Allow` has head lines:
+  `driver <name>`, `valid-until <UTC ms>` and a `reads <id>` line for
+  each entry the driver may get.
 
 `FileSetId` and `ObjectId` come from
 [is_content_id](https://pub.dev/packages/is_content_id); a program that

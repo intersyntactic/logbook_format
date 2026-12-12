@@ -98,6 +98,7 @@ sealed class WriteRefusal extends WriteAnswer {
     RefusedDuplicate() ||
     RefusedUnknown() ||
     RefusedNotTip() ||
+    RefusedReadsNotOnTrajectory() ||
     RefusedMissionEnded() ||
     RefusedTrajectoryClosed() ||
     RefusedUsersAssignedAgain() ||
@@ -127,6 +128,10 @@ sealed class WriteRefusal extends WriteAnswer {
       RefusedUnknown._word => _withId(rest, RefusedUnknown.new),
       RefusedNotTip._word => _withId(rest, RefusedNotTip.new),
       RefusedHole._word => _withId(rest, RefusedHole.new),
+      RefusedReadsNotOnTrajectory._word => _withId(
+        rest,
+        RefusedReadsNotOnTrajectory.new,
+      ),
       RefusedMissionEnded._word => _withId(rest, RefusedMissionEnded.new),
       RefusedTrajectoryClosed._word => _withId(
         rest,
@@ -401,6 +406,20 @@ final class RefusedHole extends WriteRefusal {
   const RefusedHole(this.entry);
 
   static const _word = 'hole';
+
+  final ObjectId entry;
+
+  @override
+  String get why => '$_word ${entry.hex}';
+}
+
+/// `refused reads-not-on-trajectory <entry>`: an Allow's `reads` line names
+/// [entry], which the logbook holds but not on a chain of the trajectory
+/// the Allow decides on.
+final class RefusedReadsNotOnTrajectory extends WriteRefusal {
+  const RefusedReadsNotOnTrajectory(this.entry);
+
+  static const _word = 'reads-not-on-trajectory';
 
   final ObjectId entry;
 

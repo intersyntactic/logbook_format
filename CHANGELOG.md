@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.0
+
+Breaking.
+
+- A decision's head ends with an empty line, so the airlock's own bytes
+  after it can never be read as head lines:
+
+  ```
+  <proposal>                  <proposal>
+  driver <name>
+  valid-until <ms>
+  reads <id>
+  (empty line)                (empty line)
+  <rest>                      <rest>
+  an Allow                    a deny
+  ```
+
+  `DecisionBody.parse` returns null for a body with no empty line ending
+  the head, or a head that is neither empty nor a whole Allow.
+- An Allow lists the entries its driver may `get`: zero or more
+  `reads <id>` lines, in order, each id once. `AllowHead` takes
+  `reads:` as a `Set`, so an id can't be named twice, and has `reads`.
+  It throws `ArgumentError` for an instant before 1970, which `parse`
+  can't read back. `parse` returns null for an id written twice.
+- `DecisionBody`'s constructor is no longer `const`.
+- `DecisionBody.rest` is an unmodifiable copy.
+- `parse` returns null for a `valid-until` past what a `DateTime` holds,
+  where it threw.
+- `refused reads-not-on-trajectory <entry>`
+  (`RefusedReadsNotOnTrajectory`): an Allow lists an entry the logbook
+  holds but not on a chain of the trajectory it decides on. A new
+  `WriteRefusal` case, so a switch over every `WriteRefusal` stops
+  compiling until it names it.
+
 ## 0.5.2
 
 - Three final refusals for is_logbook's take checks:

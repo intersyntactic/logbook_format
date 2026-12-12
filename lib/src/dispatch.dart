@@ -29,30 +29,48 @@ final class DriverName {
   String toString() => name;
 }
 
-/// The lines of a decision the logbook reads, after its parent line. An
-/// `Allow` names the driver that may take it and the instant it stops being
-/// takeable; a deny writes neither line.
+/// The lines of a decision the logbook reads, after its parent line and up
+/// to the first empty line. An `Allow` names the driver that may take it,
+/// the instant it stops being takeable and the entries the driver may get;
+/// a deny writes no lines, so its empty line follows the parent.
 sealed class DecisionHead {
   const DecisionHead();
 }
 
-/// An `Allow`'s head: `driver <name>` and `valid-until <milliseconds>`.
+/// An `Allow`'s head: `driver <name>`, `valid-until <milliseconds>`, then a
+/// `reads <id>` line for each entry the driver may get, in order.
 final class AllowHead extends DecisionHead {
-  AllowHead._(this.driver, this.validUntil);
+  AllowHead._(this.driver, this.validUntil, this.reads);
 
-  /// [validUntil] as UTC, to the millisecond.
-  factory AllowHead(DriverName driver, DateTime validUntil) => AllowHead._(
-    driver,
-    DateTime.fromMillisecondsSinceEpoch(
-      validUntil.millisecondsSinceEpoch,
-      isUtc: true,
-    ),
-  );
+  /// [validUntil] as UTC, to the millisecond, and [reads] in its iteration
+  /// order. Throws [ArgumentError] when [validUntil] is before 1970, which
+  /// [DecisionBody.parse] can't read back.
+  factory AllowHead(
+    DriverName driver,
+    DateTime validUntil, {
+    required Set<ObjectId> reads,
+  }) {
+    if (validUntil.millisecondsSinceEpoch < 0) {
+      throw ArgumentError.value(validUntil, 'validUntil', 'is before 1970');
+    }
+    return AllowHead._(
+      driver,
+      DateTime.fromMillisecondsSinceEpoch(
+        validUntil.millisecondsSinceEpoch,
+        isUtc: true,
+      ),
+      List.unmodifiable(reads),
+    );
+  }
 
   final DriverName driver;
 
   /// The last instant a take is accepted, by the logbook's clock.
   final DateTime validUntil;
+
+  /// The entries the driver may `get` under this Allow, possibly none, each
+  /// once, in the order written.
+  final List<ObjectId> reads;
 }
 
 /// A deny's head, which has no lines.
@@ -63,52 +81,94 @@ final class DenyHead extends DecisionHead {
 }
 
 /// The body of an [Kind.airlockDecisionOnAction] entry: the proposal it
-/// attaches to, its [DecisionHead], and the airlock's own lines after it.
+/// attaches to, its [DecisionHead], an empty line, and the airlock's own
+/// bytes after it.
 final class DecisionBody {
-  const DecisionBody(this.proposal, this.head, this.rest);
+  const DecisionBody._(this.proposal, this.head, this.rest);
+
+  factory DecisionBody(ObjectId proposal, DecisionHead head, Uint8List rest) =>
+      DecisionBody._(proposal, head, _frozen(rest));
 
   final ObjectId proposal;
   final DecisionHead head;
 
-  /// The airlock's lines after the head, which the logbook never reads.
+  /// The airlock's bytes after the head's empty line, which the logbook
+  /// never reads; an unmodifiable copy.
   final Uint8List rest;
 
   static const _driver = 'driver ';
   static const _validUntil = 'valid-until ';
+  static const _reads = 'reads ';
 
-  /// [body] read back; null when it has no parent line, or starts a
-  /// `driver` line that is not a whole [AllowHead].
+  /// The largest millisecond count a [DateTime] holds.
+  static const _maxMs = 8640000000000000;
+
+  static Uint8List _frozen(Uint8List bytes) =>
+      Uint8List.fromList(bytes).asUnmodifiableView();
+
+  /// [body] read back; null when it has no parent line, no empty line ending
+  /// the head, or a head that is neither empty nor a whole [AllowHead].
   static DecisionBody? parse(Uint8List body) {
     final attached = AttachedBody.parse(body);
     if (attached == null) return null;
-    final rest = attached.rest;
-    final (driverLine, afterDriver) = _line(rest);
-    if (driverLine == null || !driverLine.startsWith(_driver)) {
-      return DecisionBody(attached.parent, DenyHead.deny, rest);
+    final headLines = <String>[];
+    var after = attached.rest;
+    while (true) {
+      final (line, next) = _line(after);
+      if (line == null) return null;
+      after = next;
+      if (line.isEmpty) break;
+      headLines.add(line);
     }
-    final (untilLine, afterUntil) = _line(afterDriver);
-    if (untilLine == null || !untilLine.startsWith(_validUntil)) return null;
-    return switch ((
-      DriverName.parse(driverLine.substring(_driver.length)),
-      _natural(untilLine.substring(_validUntil.length)),
-    )) {
-      (final driver?, final ms?) => DecisionBody(
-        attached.parent,
-        AllowHead(driver, DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)),
-        afterUntil,
+    final head = switch (headLines) {
+      [] => DenyHead.deny,
+      [final driverLine, final untilLine, ...final readsLines] => _allow(
+        driverLine,
+        untilLine,
+        readsLines,
       ),
       _ => null,
     };
+    return head == null
+        ? null
+        : DecisionBody._(attached.parent, head, _frozen(after));
+  }
+
+  static AllowHead? _allow(
+    String driverLine,
+    String untilLine,
+    List<String> readsLines,
+  ) {
+    if (!driverLine.startsWith(_driver) || !untilLine.startsWith(_validUntil)) {
+      return null;
+    }
+    final driver = DriverName.parse(driverLine.substring(_driver.length));
+    final ms = _natural(untilLine.substring(_validUntil.length));
+    if (driver == null || ms == null || ms > _maxMs) return null;
+    final reads = <ObjectId>{};
+    for (final line in readsLines) {
+      if (!line.startsWith(_reads)) return null;
+      final id = ObjectId.parse(line.substring(_reads.length));
+      if (id == null || !reads.add(id)) return null;
+    }
+    return AllowHead._(
+      driver,
+      DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      List.unmodifiable(reads),
+    );
   }
 
   Uint8List encode() => AttachedBody(
     proposal,
     Uint8List.fromList([
       ...ascii.encode(switch (head) {
-        AllowHead(:final driver, :final validUntil) =>
-          '$_driver$driver\n'
-              '$_validUntil${validUntil.millisecondsSinceEpoch}\n',
-        DenyHead() => '',
+        AllowHead(:final driver, :final validUntil, :final reads) => [
+          '$_driver$driver\n',
+          '$_validUntil${validUntil.millisecondsSinceEpoch}\n',
+          for (final id in reads) '$_reads${id.hex}\n',
+          '\n',
+        ].join(),
+        DenyHead() => '\n',
       }),
       ...rest,
     ]),
