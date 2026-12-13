@@ -38,12 +38,13 @@ sealed class DecisionHead {
 }
 
 /// An `Allow`'s head: `driver <name>`, `valid-until <milliseconds>`, then a
-/// `reads <id>` line for each entry the driver may get, in order.
+/// `reads <id>` line for each entry the driver may get, sorted by id, so
+/// one grant is always written as the same bytes.
 final class AllowHead extends DecisionHead {
   AllowHead._(this.driver, this.validUntil, this.reads);
 
-  /// [validUntil] as UTC, to the millisecond, and [reads] in its iteration
-  /// order. Throws [ArgumentError] when [validUntil] is before 1970, which
+  /// [validUntil] as UTC, to the millisecond, and [reads] sorted by id.
+  /// Throws [ArgumentError] when [validUntil] is before 1970, which
   /// [DecisionBody.parse] can't read back.
   factory AllowHead(
     DriverName driver,
@@ -59,9 +60,12 @@ final class AllowHead extends DecisionHead {
         validUntil.millisecondsSinceEpoch,
         isUtc: true,
       ),
-      List.unmodifiable(reads),
+      List.unmodifiable(reads.toList()..sort(_byId)),
     );
   }
+
+  /// Ids compare as their lowercase hex, which orders them as numbers.
+  static int _byId(ObjectId a, ObjectId b) => a.hex.compareTo(b.hex);
 
   final DriverName driver;
 
@@ -69,7 +73,7 @@ final class AllowHead extends DecisionHead {
   final DateTime validUntil;
 
   /// The entries the driver may `get` under this Allow, possibly none, each
-  /// once, in the order written.
+  /// once, sorted by id.
   final List<ObjectId> reads;
 }
 
@@ -145,11 +149,17 @@ final class DecisionBody {
     final driver = DriverName.parse(driverLine.substring(_driver.length));
     final ms = _natural(untilLine.substring(_validUntil.length));
     if (driver == null || ms == null || ms > _maxMs) return null;
-    final reads = <ObjectId>{};
+    final reads = <ObjectId>[];
     for (final line in readsLines) {
       if (!line.startsWith(_reads)) return null;
       final id = ObjectId.parse(line.substring(_reads.length));
-      if (id == null || !reads.add(id)) return null;
+      if (id == null) return null;
+      // Each id after the first is strictly greater than the one before:
+      // sorted, and none twice.
+      if (reads.isNotEmpty && AllowHead._byId(reads.last, id) >= 0) {
+        return null;
+      }
+      reads.add(id);
     }
     return AllowHead._(
       driver,

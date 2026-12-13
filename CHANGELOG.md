@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+Breaking.
+
+- An Allow's `reads` lines are sorted by id, so one grant is always the
+  same bytes. `AllowHead` sorts the set it is given, and `reads` is in
+  that order. `DecisionBody.parse` returns null for reads that are not
+  in ascending order, as it already did for an id written twice.
+
 ## 0.7.0
 
 Breaking.

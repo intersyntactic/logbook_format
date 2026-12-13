@@ -125,6 +125,24 @@ void main() {
       },
     );
 
+    test('an Allow writes its reads sorted by id, whatever the set order', () {
+      // request's id sorts before piece's.
+      expect(request.hex.compareTo(piece.hex), lessThan(0));
+      final body = DecisionBody(
+        proposal,
+        AllowHead(driver, until, reads: {piece, request}),
+        bytes(''),
+      ).encode();
+      expect(
+        utf8.decode(body),
+        endsWith('reads ${request.hex}\nreads ${piece.hex}\n\n'),
+      );
+      final head =
+          DecisionBody.parse(body)!.head
+              as AllowHead; // cast-ok: asserting the case read
+      expect(head.reads, [request, piece]);
+    });
+
     test('an Allow may list no reads', () {
       final body = DecisionBody(
         proposal,
@@ -137,25 +155,29 @@ void main() {
       expect(utf8.decode(read.rest), 't@1 -> allow\n');
     });
 
-    test('any line in an Allow head after valid-until must be a reads', () {
-      for (final reads in [
-        'reads \n',
-        'reads ${request.hex.toUpperCase()}\n',
-        'reads ${request.hex.substring(1)}\n',
-        'reads ${request.hex} \n',
-        'reads  ${request.hex}\n',
-        'reads ${request.hex}\nreads ${request.hex}\n',
-        'human line\n',
-        'reads ${request.hex}\nhuman line\n',
-        'driver web-request\n',
-      ]) {
-        expect(
-          withHead('driver web-request\nvalid-until 5\n$reads'),
-          isNull,
-          reason: reads,
-        );
-      }
-    });
+    test(
+      'every Allow head line after valid-until is a reads, ids ascending',
+      () {
+        for (final reads in [
+          'reads \n',
+          'reads ${request.hex.toUpperCase()}\n',
+          'reads ${request.hex.substring(1)}\n',
+          'reads ${request.hex} \n',
+          'reads  ${request.hex}\n',
+          'reads ${request.hex}\nreads ${request.hex}\n',
+          'reads ${piece.hex}\nreads ${request.hex}\n',
+          'human line\n',
+          'reads ${request.hex}\nhuman line\n',
+          'driver web-request\n',
+        ]) {
+          expect(
+            withHead('driver web-request\nvalid-until 5\n$reads'),
+            isNull,
+            reason: reads,
+          );
+        }
+      },
+    );
 
     test('a body with no empty line ending the head is refused', () {
       for (final body in [

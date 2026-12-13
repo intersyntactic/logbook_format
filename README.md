@@ -15,7 +15,7 @@ speaks, without the code that writes it:
 - `DecisionBody`: a decision's parent line, its head, an empty line,
   then the airlock's own bytes. Only an `Allow` has head lines:
   `driver <name>`, `valid-until <UTC ms>` and a `reads <id>` line for
-  each entry the driver may get.
+  each entry the driver may get, sorted by id.
 
 `FileSetId` and `ObjectId` come from
 [is_content_id](https://pub.dev/packages/is_content_id); a program that
